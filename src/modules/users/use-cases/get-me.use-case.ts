@@ -11,7 +11,7 @@ export class GetMeUseCase {
     const existing = await this.users.findById(authUser.id);
     if (existing) return existing;
 
-    // email может отсутствовать (вход по телефону / анонимный)
+    // email may be missing (phone / anonymous sign-in)
     return this.users.upsertFromAuth(authUser.id, authUser.email);
   }
 }

@@ -15,7 +15,7 @@ export class CreateLeadUseCase {
   ) {}
 
   async execute(authUser: AuthUser, dto: CreateLeadDto): Promise<Lead> {
-    // профиль владельца должен существовать (FK leads.owner_id → users.id)
+    // the owner profile must exist (FK leads.owner_id → users.id)
     await this.getMe.execute(authUser);
 
     return this.leads.create({

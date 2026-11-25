@@ -12,7 +12,7 @@ import { UsersModule } from './modules/users/users.module.js';
       isGlobal: true,
       cache: true,
       load: [configuration],
-      // в тестах окружение задаётся явно (vitest env), локальный .env не читаем
+      // in tests the env is set explicitly (vitest env); skip the local .env
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
     DatabaseModule,

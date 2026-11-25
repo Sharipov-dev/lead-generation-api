@@ -10,7 +10,7 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  /** Создаёт профиль при первом обращении пользователя из Firebase Auth. */
+  /** Creates the profile on the Firebase Auth user's first request. */
   upsertFromAuth(id: string, email: string | null): Promise<User> {
     return this.prisma.user.upsert({
       where: { id },

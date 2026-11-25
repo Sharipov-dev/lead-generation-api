@@ -48,7 +48,7 @@ CREATE UNIQUE INDEX "leads_owner_id_email_key" ON "leads"("owner_id", "email");
 ALTER TABLE "leads" ADD CONSTRAINT "leads_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
--- Supabase: закрываем таблицы от Data API (PostgREST, anon/authenticated ключи).
--- Политик нет => через API доступа нет. Бэкенд подключается владельцем таблиц и RLS не затрагивается.
+-- Supabase: lock tables out of the Data API (PostgREST, anon/authenticated keys).
+-- No policies => no access via the API. The backend connects as the table owner, so RLS does not apply to it.
 ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "leads" ENABLE ROW LEVEL SECURITY;

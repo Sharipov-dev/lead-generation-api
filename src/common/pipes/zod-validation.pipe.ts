@@ -1,7 +1,7 @@
 import { BadRequestException, PipeTransform } from '@nestjs/common';
 import { z } from 'zod';
 
-/** Валидирует и приводит входные данные по zod-схеме. */
+/** Validates and coerces input against a Zod schema. */
 export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform {
   constructor(private readonly schema: T) {}
 

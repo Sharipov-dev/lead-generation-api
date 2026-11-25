@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
 
-// Prisma CLI (migrate, studio, db push) ходит в БД напрямую, минуя pooler,
-// поэтому здесь DIRECT_URL. Рантайм приложения использует DATABASE_URL.
+// Prisma CLI (migrate, studio, db push) connects directly, bypassing the pooler,
+// hence DIRECT_URL here. The app runtime uses DATABASE_URL.
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {

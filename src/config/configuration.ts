@@ -15,7 +15,7 @@ const configuration = () => {
         env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY
           ? {
               clientEmail: env.FIREBASE_CLIENT_EMAIL,
-              // в .env ключ хранится одной строкой с литеральными \n
+              // in .env the key is stored on one line with literal \n
               privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
             }
           : null,

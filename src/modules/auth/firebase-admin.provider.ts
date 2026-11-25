@@ -8,7 +8,7 @@ export const FIREBASE_AUTH = Symbol('FIREBASE_AUTH');
 
 const APP_NAME = 'lead-generation';
 
-/** Инстанс Firebase Admin Auth. Инжект: `@Inject(FIREBASE_AUTH) auth: Auth`. */
+/** Firebase Admin Auth instance. Inject with `@Inject(FIREBASE_AUTH) auth: Auth`. */
 export const firebaseAuthProvider: FactoryProvider<Auth> = {
   provide: FIREBASE_AUTH,
   inject: [ConfigService],

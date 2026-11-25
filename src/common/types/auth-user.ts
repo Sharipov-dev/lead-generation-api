@@ -1,8 +1,8 @@
-/** Пользователь, извлечённый из проверенного Firebase ID-токена. */
+/** User extracted from a verified Firebase ID token. */
 export interface AuthUser {
-  /** Firebase UID (claim `sub`/`uid`) — не UUID, строка ~28 символов */
+  /** Firebase UID (claim `sub`/`uid`) — not a UUID, a ~28-char string */
   id: string;
-  /** null, если вход по телефону / анонимный / провайдер без email */
+  /** null for phone / anonymous sign-in or providers without email */
   email: string | null;
   emailVerified: boolean;
 }

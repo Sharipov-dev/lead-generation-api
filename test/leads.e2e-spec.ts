@@ -15,8 +15,8 @@ import { LeadsRepository } from '../src/modules/leads/repositories/leads.reposit
 import { UsersRepository } from '../src/modules/users/repositories/users.repository.js';
 
 /**
- * E2E без реальной БД и Firebase: Prisma и репозитории подменены,
- * guard пропускает запросы с заголовком x-test-user.
+ * E2E without a real DB or Firebase: Prisma and repositories are mocked,
+ * the guard lets through requests with the x-test-user header.
  */
 describe('Leads (e2e)', () => {
   let app: INestApplication<App>;

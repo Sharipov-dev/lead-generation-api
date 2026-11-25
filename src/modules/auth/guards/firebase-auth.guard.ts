@@ -15,10 +15,10 @@ import type { AppConfig } from '../../../config/configuration.js';
 import { FIREBASE_AUTH } from '../firebase-admin.provider.js';
 
 /**
- * Проверяет Firebase ID-токен (Authorization: Bearer <idToken>).
- * Подпись проверяется локально по публичным ключам Google (кешируются).
- * Если задан сервисный аккаунт — дополнительно проверяется отзыв токена
- * (это запрос в Firebase на каждый вызов).
+ * Verifies a Firebase ID token (Authorization: Bearer <idToken>).
+ * The signature is checked locally against Google's public keys (cached).
+ * When a service account is configured, token revocation is checked too
+ * (one request to Firebase per call).
  */
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {

@@ -7,7 +7,7 @@ export interface LeadStatusCount {
   count: number;
 }
 
-/** Сырые SQL-запросы ($queryRaw) — аналитика, отчёты, то, что неудобно в Prisma API. */
+/** Raw SQL queries ($queryRaw) — analytics, reports, anything awkward in the Prisma API. */
 @Injectable()
 export class LeadsQueries {
   constructor(private readonly prisma: PrismaService) {}

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 /**
- * Нормализация контактных данных лида. Общая для create/update,
- * чтобы дедупликация по (owner_id, email) работала предсказуемо.
+ * Normalizes lead contact data. Shared by create/update so that
+ * deduplication on (owner_id, email) behaves predictably.
  */
 @Injectable()
 export class LeadNormalizerService {
@@ -12,7 +12,7 @@ export class LeadNormalizerService {
     ) as T;
   }
 
-  /** Оставляет цифры и ведущий «+»: "+7 (999) 123-45-67" → "+79991234567". */
+  /** Keeps digits and a leading "+": "+7 (999) 123-45-67" → "+79991234567". */
   phone<T extends string | null | undefined>(value: T): T {
     if (typeof value !== 'string') return value;
     const trimmed = value.trim();

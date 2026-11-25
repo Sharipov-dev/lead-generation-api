@@ -13,7 +13,7 @@ export class UpdateProfileUseCase {
   ) {}
 
   async execute(authUser: AuthUser, dto: UpdateProfileDto): Promise<User> {
-    // гарантируем, что профиль существует
+    // make sure the profile exists
     await this.getMe.execute(authUser);
     return this.users.update(authUser.id, dto);
   }

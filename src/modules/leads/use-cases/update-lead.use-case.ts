@@ -19,7 +19,7 @@ export class UpdateLeadUseCase {
     id: string,
     dto: UpdateLeadDto,
   ): Promise<Lead> {
-    await this.getLead.execute(authUser, id); // 404, если лид чужой или не существует
+    await this.getLead.execute(authUser, id); // 404 if the lead belongs to someone else or doesn't exist
 
     return this.leads.update(id, {
       ...dto,

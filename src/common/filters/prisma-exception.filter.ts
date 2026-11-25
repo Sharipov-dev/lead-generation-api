@@ -8,7 +8,7 @@ import {
 import type { Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 
-/** Переводит известные ошибки Prisma в HTTP-ответы. */
+/** Maps known Prisma errors to HTTP responses. */
 @Catch(Prisma.PrismaClientKnownRequestError)
 export class PrismaExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(PrismaExceptionFilter.name);

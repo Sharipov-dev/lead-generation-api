@@ -7,9 +7,9 @@ import {
 import { FirebaseAuthGuard } from './guards/firebase-auth.guard.js';
 
 /**
- * Регистрирует FirebaseAuthGuard глобально. Открыть роут — @Public().
- * useExisting — чтобы guard можно было подменить в тестах через overrideProvider(FirebaseAuthGuard).
- * FIREBASE_AUTH экспортируется для Admin API (custom claims, поиск пользователей и т.п.).
+ * Registers FirebaseAuthGuard globally. Use @Public() to open a route.
+ * useExisting lets tests replace the guard via overrideProvider(FirebaseAuthGuard).
+ * FIREBASE_AUTH is exported for the Admin API (custom claims, user lookup, etc.).
  */
 @Module({
   providers: [

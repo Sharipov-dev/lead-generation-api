@@ -6,7 +6,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    // фиктивные значения, чтобы прошла zod-валидация .env; БД и Firebase замоканы
+    // dummy values so the Zod env validation passes; DB and Firebase are mocked
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',

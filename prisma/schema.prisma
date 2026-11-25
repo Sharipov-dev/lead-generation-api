@@ -1,4 +1,4 @@
-// Prisma v7: URL подключения задаётся в prisma.config.ts, а не здесь.
+// Prisma v7: the connection URL is configured in prisma.config.ts, not here.
 
 generator client {
   provider = "prisma-client"
@@ -9,10 +9,10 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Профиль пользователя. id = Firebase UID (строка, не UUID).
+/// User profile. id = Firebase UID (a string, not a UUID).
 model User {
   id        String   @id
-  email     String? // копия из Firebase; уникальность email обеспечивает Firebase
+  email     String? // copied from Firebase; email uniqueness is enforced by Firebase
   fullName  String?  @map("full_name")
   phone     String?
   company   String?
@@ -50,7 +50,7 @@ model Lead {
 
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  // Один и тот же email не дублируется у одного владельца (NULL'ы не конфликтуют).
+  // The same email can't be duplicated per owner (NULLs don't conflict).
   @@unique([ownerId, email])
   @@index([ownerId, status])
   @@index([ownerId, createdAt])

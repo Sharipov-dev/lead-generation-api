@@ -11,8 +11,8 @@ export const envSchema = z
 
     // Firebase Auth
     FIREBASE_PROJECT_ID: z.string().min(1),
-    // Сервисный аккаунт — необязателен. Без него ID-токены всё равно проверяются
-    // (по публичным ключам Google), но нет проверки отзыва токенов и Admin API.
+    // Service account is optional. Without it ID tokens are still verified
+    // (against Google's public keys), but there is no revocation check or Admin API.
     FIREBASE_CLIENT_EMAIL: z.email().optional(),
     FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
   })
