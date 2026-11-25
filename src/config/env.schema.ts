@@ -1,14 +1,26 @@
 import { z } from 'zod';
 
-export const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'production', 'test'])
-    .default('development'),
-  PORT: z.coerce.number().int().positive().default(3000),
-  DATABASE_URL: z.url(),
-  DIRECT_URL: z.url().optional(),
-  SUPABASE_URL: z.url(),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'production', 'test'])
+      .default('development'),
+    PORT: z.coerce.number().int().positive().default(3000),
+    DATABASE_URL: z.url(),
+    DIRECT_URL: z.url().optional(),
+
+    // Firebase Auth
+    FIREBASE_PROJECT_ID: z.string().min(1),
+    // Сервисный аккаунт — необязателен. Без него ID-токены всё равно проверяются
+    // (по публичным ключам Google), но нет проверки отзыва токенов и Admin API.
+    FIREBASE_CLIENT_EMAIL: z.email().optional(),
+    FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
+  })
+  .refine((env) => !!env.FIREBASE_CLIENT_EMAIL === !!env.FIREBASE_PRIVATE_KEY, {
+    message:
+      'FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY must be set together',
+    path: ['FIREBASE_PRIVATE_KEY'],
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

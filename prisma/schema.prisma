@@ -9,10 +9,10 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Профиль пользователя. id совпадает с auth.users.id в Supabase.
+/// Профиль пользователя. id = Firebase UID (строка, не UUID).
 model User {
-  id        String   @id @db.Uuid
-  email     String   @unique
+  id        String   @id
+  email     String? // копия из Firebase; уникальность email обеспечивает Firebase
   fullName  String?  @map("full_name")
   phone     String?
   company   String?
@@ -37,7 +37,7 @@ enum LeadStatus {
 
 model Lead {
   id        String     @id @default(uuid()) @db.Uuid
-  ownerId   String     @map("owner_id") @db.Uuid
+  ownerId   String     @map("owner_id")
   name      String
   email     String?
   phone     String?

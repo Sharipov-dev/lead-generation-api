@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../../common/types/auth-user.js';
 import type { User } from '../../../generated/prisma/client.js';
 import { UsersRepository } from '../repositories/users.repository.js';
@@ -11,9 +11,7 @@ export class GetMeUseCase {
     const existing = await this.users.findById(authUser.id);
     if (existing) return existing;
 
-    if (!authUser.email) {
-      throw new UnauthorizedException('Token has no email claim');
-    }
+    // email может отсутствовать (вход по телефону / анонимный)
     return this.users.upsertFromAuth(authUser.id, authUser.email);
   }
 }

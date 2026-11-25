@@ -1,11 +1,11 @@
 # lead-generation
 
-API для лидогенерации: NestJS 12 · Prisma 7 · Supabase (Postgres + Auth) · Zod · Vitest.
+API для лидогенерации: NestJS 12 · Prisma 7 · Supabase Postgres · Firebase Auth · Zod · Vitest.
 
 ## Быстрый старт
 
 ```bash
-cp .env.example .env        # заполнить DATABASE_URL, DIRECT_URL, SUPABASE_URL
+cp .env.example .env        # заполнить DATABASE_URL, DIRECT_URL, FIREBASE_PROJECT_ID
 npm install                 # postinstall сгенерирует Prisma Client в src/generated/prisma
 npm run db:deploy           # применить миграции (или db:migrate в dev)
 npm run start:dev
@@ -33,8 +33,8 @@ src/
   database/                 @Global DatabaseModule → PrismaService
   common/                   decorators, filters, guards, interceptors, pipes, types
   modules/
-    auth/                   глобальный SupabaseAuthGuard (JWT по JWKS), @Public() для открытых роутов
-    users/                  профиль пользователя (id = auth.users.id)
+    auth/                   глобальный FirebaseAuthGuard (firebase-admin), @Public() для открытых роутов
+    users/                  профиль пользователя (id = Firebase UID)
     leads/                  CRUD лидов + статистика (raw SQL)
 test/                       e2e
 ```
@@ -43,7 +43,9 @@ test/                       e2e
 
 ## API
 
-Все роуты требуют `Authorization: Bearer <supabase access token>`.
+Все роуты требуют `Authorization: Bearer <Firebase ID token>` (на клиенте — `await user.getIdToken()`).
+
+Сервисный аккаунт Firebase (`FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`) необязателен: без него токены проверяются по публичным ключам Google, с ним — дополнительно проверяется отзыв токена (`revokeRefreshTokens`) и доступен Admin API через `@Inject(FIREBASE_AUTH)`.
 
 | Метод | Путь | |
 | --- | --- | --- |

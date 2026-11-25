@@ -7,9 +7,9 @@ import { CreateLeadUseCase } from '../create-lead.use-case.js';
 
 describe('CreateLeadUseCase', () => {
   const authUser: AuthUser = {
-    id: '11111111-1111-4111-8111-111111111111',
+    id: 'firebaseUid0000000000000001',
     email: 'owner@example.com',
-    role: 'authenticated',
+    emailVerified: true,
   };
 
   const leads = { create: vi.fn() };

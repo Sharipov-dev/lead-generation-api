@@ -1,33 +1,37 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
-import type { AppConfig } from '../../../config/configuration.js';
+import type { Auth } from 'firebase-admin/auth';
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator.js';
 import type { AuthUser } from '../../../common/types/auth-user.js';
+import type { AppConfig } from '../../../config/configuration.js';
+import { FIREBASE_AUTH } from '../firebase-admin.provider.js';
 
 /**
- * Проверяет Supabase access token (Authorization: Bearer <jwt>) локально
- * по публичным ключам проекта (JWKS) — без запроса в Supabase на каждый вызов.
+ * Проверяет Firebase ID-токен (Authorization: Bearer <idToken>).
+ * Подпись проверяется локально по публичным ключам Google (кешируются).
+ * Если задан сервисный аккаунт — дополнительно проверяется отзыв токена
+ * (это запрос в Firebase на каждый вызов).
  */
 @Injectable()
-export class SupabaseAuthGuard implements CanActivate {
-  private readonly jwks: ReturnType<typeof createRemoteJWKSet>;
-  private readonly issuer: string;
+export class FirebaseAuthGuard implements CanActivate {
+  private readonly checkRevoked: boolean;
 
   constructor(
     private readonly reflector: Reflector,
+    @Inject(FIREBASE_AUTH) private readonly auth: Auth,
     config: ConfigService<AppConfig, true>,
   ) {
-    const supabase = config.get('supabase', { infer: true });
-    this.jwks = createRemoteJWKSet(new URL(supabase.jwksUrl));
-    this.issuer = supabase.issuer;
+    this.checkRevoked = !!config.get('firebase.serviceAccount', {
+      infer: true,
+    });
   }
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -42,16 +46,11 @@ export class SupabaseAuthGuard implements CanActivate {
     if (!token) throw new UnauthorizedException('Missing bearer token');
 
     try {
-      const { payload } = await jwtVerify(token, this.jwks, {
-        issuer: this.issuer,
-        audience: 'authenticated',
-      });
-      if (!payload.sub) throw new Error('Token has no subject');
-
+      const decoded = await this.auth.verifyIdToken(token, this.checkRevoked);
       req.user = {
-        id: payload.sub,
-        email: typeof payload.email === 'string' ? payload.email : null,
-        role: typeof payload.role === 'string' ? payload.role : 'authenticated',
+        id: decoded.uid,
+        email: decoded.email ?? null,
+        emailVerified: decoded.email_verified ?? false,
       };
       return true;
     } catch {

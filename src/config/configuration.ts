@@ -9,13 +9,16 @@ const configuration = () => {
     database: {
       url: env.DATABASE_URL,
     },
-    supabase: {
-      url: env.SUPABASE_URL,
-      jwksUrl: new URL(
-        '/auth/v1/.well-known/jwks.json',
-        env.SUPABASE_URL,
-      ).toString(),
-      issuer: new URL('/auth/v1', env.SUPABASE_URL).toString(),
+    firebase: {
+      projectId: env.FIREBASE_PROJECT_ID,
+      serviceAccount:
+        env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY
+          ? {
+              clientEmail: env.FIREBASE_CLIENT_EMAIL,
+              // в .env ключ хранится одной строкой с литеральными \n
+              privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+            }
+          : null,
     },
   };
 };

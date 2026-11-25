@@ -10,12 +10,12 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  /** Создаёт профиль при первом обращении пользователя из Supabase Auth. */
-  upsertFromAuth(id: string, email: string): Promise<User> {
+  /** Создаёт профиль при первом обращении пользователя из Firebase Auth. */
+  upsertFromAuth(id: string, email: string | null): Promise<User> {
     return this.prisma.user.upsert({
       where: { id },
       create: { id, email },
-      update: { email },
+      update: email ? { email } : {},
     });
   }
 

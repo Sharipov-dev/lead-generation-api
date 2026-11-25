@@ -6,8 +6,8 @@ CREATE TYPE "lead_status" AS ENUM ('NEW', 'CONTACTED', 'QUALIFIED', 'CONVERTED',
 
 -- CreateTable
 CREATE TABLE "users" (
-    "id" UUID NOT NULL,
-    "email" TEXT NOT NULL,
+    "id" TEXT NOT NULL,
+    "email" TEXT,
     "full_name" TEXT,
     "phone" TEXT,
     "company" TEXT,
@@ -21,7 +21,7 @@ CREATE TABLE "users" (
 -- CreateTable
 CREATE TABLE "leads" (
     "id" UUID NOT NULL,
-    "owner_id" UUID NOT NULL,
+    "owner_id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT,
     "phone" TEXT,
@@ -34,9 +34,6 @@ CREATE TABLE "leads" (
 
     CONSTRAINT "leads_pkey" PRIMARY KEY ("id")
 );
-
--- CreateIndex
-CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
 -- CreateIndex
 CREATE INDEX "leads_owner_id_status_idx" ON "leads"("owner_id", "status");

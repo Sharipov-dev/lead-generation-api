@@ -10,20 +10,20 @@ import { AppModule } from '../src/app.module.js';
 import { PrismaExceptionFilter } from '../src/common/filters/prisma-exception.filter.js';
 import type { AuthUser } from '../src/common/types/auth-user.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { SupabaseAuthGuard } from '../src/modules/auth/guards/supabase-auth.guard.js';
+import { FirebaseAuthGuard } from '../src/modules/auth/guards/firebase-auth.guard.js';
 import { LeadsRepository } from '../src/modules/leads/repositories/leads.repository.js';
 import { UsersRepository } from '../src/modules/users/repositories/users.repository.js';
 
 /**
- * E2E без реальной БД и Supabase: Prisma и репозитории подменены,
+ * E2E без реальной БД и Firebase: Prisma и репозитории подменены,
  * guard пропускает запросы с заголовком x-test-user.
  */
 describe('Leads (e2e)', () => {
   let app: INestApplication<App>;
   const owner: AuthUser = {
-    id: '11111111-1111-4111-8111-111111111111',
+    id: 'firebaseUid0000000000000001',
     email: 'owner@example.com',
-    role: 'authenticated',
+    emailVerified: true,
   };
 
   const leadsRepo = {
@@ -45,7 +45,7 @@ describe('Leads (e2e)', () => {
       .useValue(leadsRepo)
       .overrideProvider(UsersRepository)
       .useValue(usersRepo)
-      .overrideProvider(SupabaseAuthGuard)
+      .overrideProvider(FirebaseAuthGuard)
       .useValue({
         canActivate: (ctx: ExecutionContext) => {
           const req = ctx.switchToHttp().getRequest();

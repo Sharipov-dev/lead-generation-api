@@ -1,9 +1,10 @@
-/** Пользователь, извлечённый из проверенного Supabase JWT. */
+/** Пользователь, извлечённый из проверенного Firebase ID-токена. */
 export interface AuthUser {
-  /** auth.users.id (claim `sub`) */
+  /** Firebase UID (claim `sub`/`uid`) — не UUID, строка ~28 символов */
   id: string;
+  /** null, если вход по телефону / анонимный / провайдер без email */
   email: string | null;
-  role: string;
+  emailVerified: boolean;
 }
 
 export interface AuthenticatedRequest {
