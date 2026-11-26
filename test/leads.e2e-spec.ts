@@ -7,7 +7,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { PrismaExceptionFilter } from '../src/common/filters/prisma-exception.filter.js';
+import { configureApp } from '../src/app.setup.js';
 import type { AuthUser } from '../src/common/types/auth-user.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { FirebaseAuthGuard } from '../src/modules/auth/guards/firebase-auth.guard.js';
@@ -58,7 +58,7 @@ describe('Leads (e2e)', () => {
       .compile();
 
     app = moduleRef.createNestApplication();
-    app.useGlobalFilters(new PrismaExceptionFilter());
+    configureApp(app);
     await app.init();
   });
 

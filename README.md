@@ -1,15 +1,37 @@
 # lead-generation
 
-API для лидогенерации: NestJS 12 · Prisma 7 · Supabase Postgres · Firebase Auth · Zod · Vitest.
+API для лидогенерации: NestJS 12 · Prisma 7 · Postgres · Firebase Auth (только вход) · Zod · Swagger · Vitest.
 
 ## Быстрый старт
 
 ```bash
-cp .env.example .env        # заполнить DATABASE_URL, DIRECT_URL, FIREBASE_PROJECT_ID
+cp .env.example .env        # локальные значения уже подходят; FIREBASE_WEB_API_KEY — для npm run token
 npm install                 # postinstall сгенерирует Prisma Client в src/generated/prisma
+npm run db:up               # Postgres в Docker на localhost:5433
 npm run db:deploy           # применить миграции (или db:migrate в dev)
-npm run start:dev
+npm run start:dev           # API: http://localhost:3000, Swagger: http://localhost:3000/docs
 ```
+
+## Как клиент обращается к API
+
+1. Фронт логинит пользователя через Firebase Auth (Google или email/пароль), проект `lead-generation-app-c448a`.
+2. Перед каждым запросом берёт свежий ID token: `await auth.currentUser.getIdToken()`.
+3. Шлёт его в заголовке `Authorization: Bearer <idToken>`.
+4. Сервер (`FirebaseAuthGuard`) проверяет подпись Google, `aud`/`iss` = наш проект и срок жизни, затем берёт `uid` из токена.
+5. Все данные пользователя (профиль, лиды) хранятся в нашем Postgres и фильтруются по этому `uid`. Firebase используется только для входа.
+
+## Swagger
+
+`http://localhost:3000/docs` (не включается при `NODE_ENV=production`). Нажмите **Authorize** и вставьте ID token.
+
+Токен для тестов из терминала (email/пароль, нужен `FIREBASE_WEB_API_KEY` в `.env`):
+
+```bash
+npm run token -- you@example.com password            # вход
+npm run token -- you@example.com password --signup   # создать пользователя и войти
+```
+
+Для Google-аккаунтов токен берётся с фронта.
 
 ## Скрипты
 
@@ -19,9 +41,11 @@ npm run start:dev
 | `npm run build` | `prisma generate` + сборка в `dist/` |
 | `npm test` / `npm run test:e2e` | unit / e2e тесты (Vitest) |
 | `npm run lint` | oxlint |
+| `npm run db:up` / `db:down` | поднять / остановить Postgres в Docker |
 | `npm run db:migrate` | `prisma migrate dev` — новая миграция |
 | `npm run db:deploy` | `prisma migrate deploy` |
-| `npm run db:studio` | Prisma Studio |
+| `npm run db:studio` | Prisma Studio — просмотр таблиц |
+| `npm run token` | получить Firebase ID token для Swagger/curl |
 
 ## Структура
 
@@ -39,7 +63,7 @@ src/
 test/                       e2e
 ```
 
-Модуль: `controllers → use-cases → repositories`, общая логика — `services/`, DTO — zod-схемы.
+Модуль: `controllers → use-cases → repositories`, общая логика — `services/`, DTO — zod-схемы (`@Body({ schema })` + глобальный `StandardSchemaValidationPipe`; эти же схемы генерируют Swagger).
 
 ## API
 
