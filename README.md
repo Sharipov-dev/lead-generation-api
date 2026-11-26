@@ -61,6 +61,7 @@ src/
     auth/                   глобальный FirebaseAuthGuard (firebase-admin), @Public() для открытых роутов
     users/                  профиль пользователя (id — наш UUID, firebase_uid — связь с Firebase)
     leads/                  CRUD лидов + статистика (raw SQL)
+    search-profile/         ответы онбординга (что продаёт, кто клиенты, где, сигналы, размер, каналы) + skip list
 test/                       e2e
 ```
 
@@ -82,3 +83,25 @@ test/                       e2e
 | GET | `/leads/:id` | лид |
 | PATCH | `/leads/:id` | обновить |
 | DELETE | `/leads/:id` | удалить |
+| GET | `/search-profile` | ответы онбординга (404, если не начат) |
+| PATCH | `/search-profile` | сохранить шаг: `{ step: 1..7, data }`, двигает `currentStep` |
+| POST | `/search-profile/complete` | завершить онбординг (после шагов 1–6) |
+| DELETE | `/search-profile` | сбросить онбординг вместе со skip list |
+| GET | `/search-profile/exclusions` | skip list |
+| POST | `/search-profile/exclusions` | добавить `{ source, items: [{ name \| domain \| mapsUrl }] }` |
+| POST | `/search-profile/exclusions/import` | импорт `{ source, text }`: по одному бизнесу в строке / CSV |
+| DELETE | `/search-profile/exclusions/:id` | удалить из skip list |
+
+### Поля онбординга (`search_profiles`)
+
+| Шаг | Поля |
+| --- | --- |
+| 1. Что продаёте | `website`, `filledFromSite`, `services[]`, `otherService`, `offer`, `price` |
+| 2. Идеальные клиенты | `industries[]`, `pastClients[]` (до 3), `avoid[]` |
+| 3. Где искать | `anywhere`, `areas[]` (`{ city, region, radiusKm }`), `languages[]`, `languageOther` |
+| 4. Сигналы | `signals` (`{ site: 'must' \| 'nice' \| 'ignore', ... }`) |
+| 5. Размер | `sizes[]` (solo/small/medium), `noChains` |
+| 6. Каналы | `channels[]` (email/phone/dm) |
+| 7. Skip list | `skipListFile` + таблица `exclusions` |
+
+Каждый шаг присылает все поля своего экрана: необязательное поле, которое не прислали, очищается.

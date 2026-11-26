@@ -21,7 +21,8 @@ model User {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  leads Lead[]
+  leads         Lead[]
+  searchProfile SearchProfile?
 
   @@map("users")
 }
@@ -56,4 +57,125 @@ model Lead {
   @@index([ownerId, status])
   @@index([ownerId, createdAt])
   @@map("leads")
+}
+
+// ─── Search profile (onboarding) ────────────────────────────────────────────
+
+enum ServiceType {
+  construction
+  trades
+  cleaning
+  supplies
+  pro
+  web
+  seo
+  ads
+  social
+  rep
+  crm
+  photo
+  other
+
+  @@map("service_type")
+}
+
+enum Language {
+  English
+  French
+  Other
+
+  @@map("language")
+}
+
+enum BusinessSize {
+  solo
+  small
+  medium
+
+  @@map("business_size")
+}
+
+enum OutreachChannel {
+  email
+  phone
+  dm
+
+  @@map("outreach_channel")
+}
+
+enum ExclusionSource {
+  csv
+  manual
+
+  @@map("exclusion_source")
+}
+
+/// What the user sells and which businesses they want as leads.
+/// Filled step by step by the 7-step onboarding. One per user.
+model SearchProfile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+
+  // step 1 — what you sell
+  website        String?
+  filledFromSite Boolean       @default(false) @map("filled_from_site")
+  services       ServiceType[] @default([])
+  otherService   String?       @map("other_service")
+  offer          String?
+  /// PriceRange: under_500 | 500_2k | 2k_5k | 5k_plus | retainer — validated in the API
+  /// (values starting with a digit can't be Prisma enum identifiers)
+  price          String?
+
+  // step 2 — ideal clients
+  industries  String[] @default([])
+  pastClients String[] @default([]) @map("past_clients")
+  avoid       String[] @default([])
+
+  // step 3 — where
+  anywhere      Boolean    @default(false)
+  /// SearchArea[]: { city, region, radiusKm }
+  areas         Json       @default("[]")
+  languages     Language[] @default([English])
+  languageOther String?    @map("language_other")
+
+  // step 4 — fit signals
+  /// Partial<Record<SignalId, 'must' | 'nice' | 'ignore'>>
+  signals Json @default("{}")
+
+  // step 5 — business size
+  sizes    BusinessSize[] @default([small, medium])
+  noChains Boolean        @default(true) @map("no_chains")
+
+  // step 6 — outreach
+  channels OutreachChannel[] @default([])
+
+  // step 7 — skip list
+  skipListFile String? @map("skip_list_file")
+
+  // progress
+  currentStep Int       @default(1) @map("current_step")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exclusions Exclusion[]
+
+  @@map("search_profiles")
+}
+
+/// A business that must never be shown as a lead (current clients, already contacted).
+model Exclusion {
+  id              String          @id @default(uuid()) @db.Uuid
+  searchProfileId String          @map("search_profile_id") @db.Uuid
+  name            String?
+  domain          String?
+  mapsUrl         String?         @map("maps_url")
+  source          ExclusionSource
+  createdAt       DateTime        @default(now()) @map("created_at")
+
+  searchProfile SearchProfile @relation(fields: [searchProfileId], references: [id], onDelete: Cascade)
+
+  @@index([searchProfileId, createdAt])
+  @@map("exclusions")
 }
