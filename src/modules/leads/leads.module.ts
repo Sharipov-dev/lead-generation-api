@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { UsersModule } from '../users/users.module.js';
 import { LeadsController } from './controllers/leads.controller.js';
 import { LeadsQueries } from './repositories/leads.queries.js';
 import { LeadsRepository } from './repositories/leads.repository.js';
@@ -12,7 +11,6 @@ import { ListLeadsUseCase } from './use-cases/list-leads.use-case.js';
 import { UpdateLeadUseCase } from './use-cases/update-lead.use-case.js';
 
 @Module({
-  imports: [UsersModule],
   controllers: [LeadsController],
   providers: [
     LeadsRepository,

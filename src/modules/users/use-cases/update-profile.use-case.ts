@@ -3,18 +3,12 @@ import type { AuthUser } from '../../../common/types/auth-user.js';
 import type { User } from '../../../generated/prisma/client.js';
 import type { UpdateProfileDto } from '../dto/update-profile.dto.js';
 import { UsersRepository } from '../repositories/users.repository.js';
-import { GetMeUseCase } from './get-me.use-case.js';
 
 @Injectable()
 export class UpdateProfileUseCase {
-  constructor(
-    private readonly users: UsersRepository,
-    private readonly getMe: GetMeUseCase,
-  ) {}
+  constructor(private readonly users: UsersRepository) {}
 
-  async execute(authUser: AuthUser, dto: UpdateProfileDto): Promise<User> {
-    // make sure the profile exists
-    await this.getMe.execute(authUser);
+  execute(authUser: AuthUser, dto: UpdateProfileDto): Promise<User> {
     return this.users.update(authUser.id, dto);
   }
 }

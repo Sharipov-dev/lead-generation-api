@@ -2,7 +2,10 @@ import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Auth } from 'firebase-admin/auth';
+import type { ResolveAuthUserUseCase } from '../../../users/use-cases/resolve-auth-user.use-case.js';
 import { FirebaseAuthGuard } from '../firebase-auth.guard.js';
+
+const OUR_ID = '11111111-1111-4111-8111-111111111111';
 
 function makeCtx(headers: Record<string, string> = {}) {
   const req: { headers: Record<string, string>; user?: unknown } = { headers };
@@ -18,6 +21,9 @@ function makeGuard(
   opts: { isPublic?: boolean; serviceAccount?: boolean } = {},
 ) {
   const auth = { verifyIdToken: vi.fn() };
+  const resolveUser = {
+    execute: vi.fn(async () => ({ id: OUR_ID })),
+  };
   const reflector = {
     getAllAndOverride: vi.fn(() => opts.isPublic ?? false),
   } as unknown as Reflector;
@@ -30,9 +36,10 @@ function makeGuard(
   const guard = new FirebaseAuthGuard(
     reflector,
     auth as unknown as Auth,
+    resolveUser as unknown as ResolveAuthUserUseCase,
     config,
   );
-  return { guard, auth };
+  return { guard, auth, resolveUser };
 }
 
 describe('FirebaseAuthGuard', () => {
@@ -53,20 +60,21 @@ describe('FirebaseAuthGuard', () => {
     );
   });
 
-  it('rejects tokens that Firebase fails to verify', async () => {
-    const { guard, auth } = makeGuard();
+  it('rejects tokens that Firebase fails to verify, without touching the DB', async () => {
+    const { guard, auth, resolveUser } = makeGuard();
     auth.verifyIdToken.mockRejectedValue(new Error('auth/id-token-expired'));
     const { ctx } = makeCtx({ authorization: 'Bearer bad' });
 
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+    expect(resolveUser.execute).not.toHaveBeenCalled();
   });
 
-  it('attaches the Firebase user to the request', async () => {
-    const { guard, auth } = makeGuard();
+  it('resolves our user by Firebase UID and puts our id on the request', async () => {
+    const { guard, auth, resolveUser } = makeGuard();
     auth.verifyIdToken.mockResolvedValue({
-      uid: 'uid-1',
+      uid: 'firebase-uid-1',
       email: 'a@b.co',
       email_verified: true,
     });
@@ -74,8 +82,13 @@ describe('FirebaseAuthGuard', () => {
 
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
     expect(auth.verifyIdToken).toHaveBeenCalledWith('good', false);
+    expect(resolveUser.execute).toHaveBeenCalledWith({
+      firebaseUid: 'firebase-uid-1',
+      email: 'a@b.co',
+    });
     expect(req.user).toEqual({
-      id: 'uid-1',
+      id: OUR_ID,
+      firebaseUid: 'firebase-uid-1',
       email: 'a@b.co',
       emailVerified: true,
     });
@@ -83,20 +96,25 @@ describe('FirebaseAuthGuard', () => {
 
   it('handles users without email (phone / anonymous sign-in)', async () => {
     const { guard, auth } = makeGuard();
-    auth.verifyIdToken.mockResolvedValue({ uid: 'uid-2' });
+    auth.verifyIdToken.mockResolvedValue({ uid: 'firebase-uid-2' });
     const { ctx, req } = makeCtx({ authorization: 'Bearer good' });
 
     await guard.canActivate(ctx);
-    expect(req.user).toEqual({
-      id: 'uid-2',
-      email: null,
-      emailVerified: false,
-    });
+    expect(req.user).toMatchObject({ email: null, emailVerified: false });
+  });
+
+  it('propagates DB errors instead of turning them into 401', async () => {
+    const { guard, auth, resolveUser } = makeGuard();
+    auth.verifyIdToken.mockResolvedValue({ uid: 'firebase-uid-1' });
+    resolveUser.execute.mockRejectedValue(new Error('db down'));
+    const { ctx } = makeCtx({ authorization: 'Bearer good' });
+
+    await expect(guard.canActivate(ctx)).rejects.toThrow('db down');
   });
 
   it('checks token revocation when a service account is configured', async () => {
     const { guard, auth } = makeGuard({ serviceAccount: true });
-    auth.verifyIdToken.mockResolvedValue({ uid: 'uid-1' });
+    auth.verifyIdToken.mockResolvedValue({ uid: 'firebase-uid-1' });
     const { ctx } = makeCtx({ authorization: 'Bearer good' });
 
     await guard.canActivate(ctx);

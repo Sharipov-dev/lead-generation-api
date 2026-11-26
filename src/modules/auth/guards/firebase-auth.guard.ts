@@ -8,17 +8,20 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import type { Auth } from 'firebase-admin/auth';
+import type { Auth, DecodedIdToken } from 'firebase-admin/auth';
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator.js';
 import type { AuthUser } from '../../../common/types/auth-user.js';
 import type { AppConfig } from '../../../config/configuration.js';
+import { ResolveAuthUserUseCase } from '../../users/use-cases/resolve-auth-user.use-case.js';
 import { FIREBASE_AUTH } from '../firebase-admin.provider.js';
 
 /**
- * Verifies a Firebase ID token (Authorization: Bearer <idToken>).
- * The signature is checked locally against Google's public keys (cached).
- * When a service account is configured, token revocation is checked too
- * (one request to Firebase per call).
+ * 1. Verifies a Firebase ID token (Authorization: Bearer <idToken>).
+ *    The signature is checked locally against Google's public keys (cached).
+ *    When a service account is configured, token revocation is checked too
+ *    (one request to Firebase per call).
+ * 2. Resolves our user by firebase_uid (created on first sign-in) and puts it
+ *    on `req.user` — `req.user.id` is our users.id, not the Firebase UID.
  */
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
@@ -27,6 +30,7 @@ export class FirebaseAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(FIREBASE_AUTH) private readonly auth: Auth,
+    private readonly resolveUser: ResolveAuthUserUseCase,
     config: ConfigService<AppConfig, true>,
   ) {
     this.checkRevoked = !!config.get('firebase.serviceAccount', {
@@ -45,14 +49,27 @@ export class FirebaseAuthGuard implements CanActivate {
     const token = this.extractToken(req);
     if (!token) throw new UnauthorizedException('Missing bearer token');
 
+    const decoded = await this.verify(token);
+    const email = decoded.email ?? null;
+
+    // outside the try/catch on purpose: a DB failure is a 500, not a 401
+    const user = await this.resolveUser.execute({
+      firebaseUid: decoded.uid,
+      email,
+    });
+
+    req.user = {
+      id: user.id,
+      firebaseUid: decoded.uid,
+      email,
+      emailVerified: decoded.email_verified ?? false,
+    };
+    return true;
+  }
+
+  private async verify(token: string): Promise<DecodedIdToken> {
     try {
-      const decoded = await this.auth.verifyIdToken(token, this.checkRevoked);
-      req.user = {
-        id: decoded.uid,
-        email: decoded.email ?? null,
-        emailVerified: decoded.email_verified ?? false,
-      };
-      return true;
+      return await this.auth.verifyIdToken(token, this.checkRevoked);
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }

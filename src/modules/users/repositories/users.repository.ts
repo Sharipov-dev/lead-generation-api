@@ -10,13 +10,24 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  /** Creates the profile on the Firebase Auth user's first request. */
-  upsertFromAuth(id: string, email: string | null): Promise<User> {
-    return this.prisma.user.upsert({
-      where: { id },
-      create: { id, email },
-      update: email ? { email } : {},
+  findByFirebaseUid(firebaseUid: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { firebaseUid } });
+  }
+
+  /**
+   * Creates the profile on the Firebase user's first request.
+   * INSERT ... ON CONFLICT (firebase_uid) DO NOTHING, then read: concurrent
+   * first requests all get the same row instead of a unique violation.
+   */
+  async createFromFirebase(
+    firebaseUid: string,
+    email: string | null,
+  ): Promise<User> {
+    await this.prisma.user.createMany({
+      data: { firebaseUid, email },
+      skipDuplicates: true,
     });
+    return this.prisma.user.findUniqueOrThrow({ where: { firebaseUid } });
   }
 
   update(id: string, data: Prisma.UserUpdateInput): Promise<User> {

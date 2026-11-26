@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { UsersModule } from '../users/users.module.js';
 import {
   firebaseAuthProvider,
   FIREBASE_AUTH,
@@ -12,6 +13,7 @@ import { FirebaseAuthGuard } from './guards/firebase-auth.guard.js';
  * FIREBASE_AUTH is exported for the Admin API (custom claims, user lookup, etc.).
  */
 @Module({
+  imports: [UsersModule], // ResolveAuthUserUseCase: firebase_uid → our user
   providers: [
     firebaseAuthProvider,
     FirebaseAuthGuard,

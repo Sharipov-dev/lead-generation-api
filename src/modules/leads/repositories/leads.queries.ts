@@ -18,7 +18,7 @@ export class LeadsQueries {
     >`
       SELECT status, COUNT(*)::bigint AS count
       FROM leads
-      WHERE owner_id = ${ownerId}
+      WHERE owner_id = ${ownerId}::uuid
       GROUP BY status
       ORDER BY status
     `;

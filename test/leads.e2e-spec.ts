@@ -21,7 +21,8 @@ import { UsersRepository } from '../src/modules/users/repositories/users.reposit
 describe('Leads (e2e)', () => {
   let app: INestApplication<App>;
   const owner: AuthUser = {
-    id: 'firebaseUid0000000000000001',
+    id: '11111111-1111-4111-8111-111111111111',
+    firebaseUid: 'firebase-uid-1',
     email: 'owner@example.com',
     emailVerified: true,
   };

@@ -5,7 +5,7 @@ import { LeadStatus } from '../../../generated/prisma/enums.js';
 export const leadResponseSchema = z
   .object({
     id: z.uuid(),
-    ownerId: z.string(),
+    ownerId: z.uuid(),
     name: z.string(),
     email: z.email().nullable(),
     phone: z.string().nullable(),

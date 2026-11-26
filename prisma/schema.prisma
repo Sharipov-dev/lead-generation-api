@@ -9,16 +9,17 @@ datasource db {
   provider = "postgresql"
 }
 
-/// User profile. id = Firebase UID (a string, not a UUID).
+/// User profile. `id` is our own UUID; Firebase is linked via `firebaseUid`.
 model User {
-  id        String   @id
-  email     String? // copied from Firebase; email uniqueness is enforced by Firebase
-  fullName  String?  @map("full_name")
-  phone     String?
-  company   String?
-  avatarUrl String?  @map("avatar_url")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          String   @id @default(uuid()) @db.Uuid
+  firebaseUid String   @unique @map("firebase_uid")
+  email       String? // copied from Firebase; email uniqueness is enforced by Firebase
+  fullName    String?  @map("full_name")
+  phone       String?
+  company     String?
+  avatarUrl   String?  @map("avatar_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   leads Lead[]
 
@@ -37,7 +38,7 @@ enum LeadStatus {
 
 model Lead {
   id        String     @id @default(uuid()) @db.Uuid
-  ownerId   String     @map("owner_id")
+  ownerId   String     @map("owner_id") @db.Uuid
   name      String
   email     String?
   phone     String?

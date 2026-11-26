@@ -18,7 +18,8 @@ npm run start:dev           # API: http://localhost:3000, Swagger: http://localh
 2. Перед каждым запросом берёт свежий ID token: `await auth.currentUser.getIdToken()`.
 3. Шлёт его в заголовке `Authorization: Bearer <idToken>`.
 4. Сервер (`FirebaseAuthGuard`) проверяет подпись Google, `aud`/`iss` = наш проект и срок жизни, затем берёт `uid` из токена.
-5. Все данные пользователя (профиль, лиды) хранятся в нашем Postgres и фильтруются по этому `uid`. Firebase используется только для входа.
+5. По `uid` находит нашего пользователя (`users.firebase_uid`), при первом входе создаёт его. Дальше работает только с нашим `users.id` (UUID).
+6. Все данные пользователя (профиль, лиды) хранятся в нашем Postgres и ссылаются на `users.id`. Firebase используется только для входа.
 
 ## Swagger
 
@@ -58,7 +59,7 @@ src/
   common/                   decorators, filters, guards, interceptors, pipes, types
   modules/
     auth/                   глобальный FirebaseAuthGuard (firebase-admin), @Public() для открытых роутов
-    users/                  профиль пользователя (id = Firebase UID)
+    users/                  профиль пользователя (id — наш UUID, firebase_uid — связь с Firebase)
     leads/                  CRUD лидов + статистика (raw SQL)
 test/                       e2e
 ```
