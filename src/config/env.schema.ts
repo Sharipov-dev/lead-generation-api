@@ -15,6 +15,9 @@ export const envSchema = z
     // (against Google's public keys), but there is no revocation check or Admin API.
     FIREBASE_CLIENT_EMAIL: z.email().optional(),
     FIREBASE_PRIVATE_KEY: z.string().min(1).optional(),
+
+    // Google Places API (New) — server key restricted to places.googleapis.com
+    GOOGLE_PLACES_API_KEY: z.string().min(1).optional(),
   })
   .refine((env) => !!env.FIREBASE_CLIENT_EMAIL === !!env.FIREBASE_PRIVATE_KEY, {
     message:

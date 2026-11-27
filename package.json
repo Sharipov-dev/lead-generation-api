@@ -26,6 +26,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "token": "node scripts/get-id-token.mjs",
+    "places": "node scripts/places-search.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down"
   },
