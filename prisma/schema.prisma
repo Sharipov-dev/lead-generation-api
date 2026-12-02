@@ -23,6 +23,9 @@ model User {
 
   leads         Lead[]
   searchProfile SearchProfile?
+  searchRuns    SearchRun[]
+  ownerPlaces   OwnerPlace[]
+  placeQuota    PlaceQuota?
 
   @@map("users")
 }
@@ -179,4 +182,227 @@ model Exclusion {
 
   @@index([searchProfileId, createdAt])
   @@map("exclusions")
+}
+
+// ─── Places search (stage 2) ────────────────────────────────────────────────
+// Coverage is shared by all users: a quadtree of map tiles per query key
+// (`type:dentist`, `text:house cleaning service`) swept with the free IDs-only
+// Text Search. Place data is a shared cache; delivery is per user.
+
+enum CellStatus {
+  /// returned fewer than 60 places and is small enough: a leaf
+  complete
+  /// returned 60 (or is bigger than the max leaf size): its 4 children hold the places
+  split
+  /// still returns 60 at the minimum size; not split further
+  dense
+
+  @@map("cell_status")
+}
+
+/// One swept map tile (quadkey, as in web map tiles) for one query key.
+model SearchCell {
+  queryKey   String     @map("query_key")
+  quadkey    String
+  status     CellStatus
+  /// places returned for this tile (≤ 60)
+  placeCount Int        @map("place_count")
+  sweptAt    DateTime   @map("swept_at")
+  /// a run sweeping this tile holds it until then; others wait
+  leaseUntil DateTime?  @map("lease_until")
+  leaseOwner String?    @map("lease_owner")
+
+  @@id([queryKey, quadkey])
+  @@map("search_cells")
+}
+
+/// Which place ids a tile returned (from any level of the tree, not only leaves).
+model CellPlace {
+  queryKey    String   @map("query_key")
+  quadkey     String
+  placeId     String   @map("place_id")
+  firstSeenAt DateTime @default(now()) @map("first_seen_at")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+
+  @@id([queryKey, quadkey, placeId])
+  @@index([placeId])
+  @@map("cell_places")
+}
+
+enum PlaceDataTier {
+  /// only the id is known (free sweep)
+  ids
+  /// Enterprise fields bought (website, phone, rating, reviews, status)
+  enterprise
+
+  @@map("place_data_tier")
+}
+
+/// Shared cache of Google places. `id` is Google's place id.
+model Place {
+  id              String        @id
+  dataTier        PlaceDataTier @default(ids) @map("data_tier")
+  name            String?
+  address         String?
+  lat             Float?
+  lng             Float?
+  types           String[]      @default([])
+  primaryType     String?       @map("primary_type")
+  businessStatus  String?       @map("business_status")
+  phone           String?
+  website         String?
+  /// registrable domain of `website`, lower case, no www
+  domain          String?
+  rating          Float?
+  userRatingCount Int?          @map("user_rating_count")
+  mapsUri         String?       @map("maps_uri")
+  /// when the paid fields were bought
+  fetchedAt       DateTime?     @map("fetched_at")
+  /// how many users this place was shown to (delivery spreads places between users)
+  timesShown      Int           @default(0) @map("times_shown")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  ownerPlaces OwnerPlace[]
+
+  @@index([domain])
+  @@index([phone])
+  @@map("places")
+}
+
+enum OwnerPlaceStatus {
+  /// delivered to the user (charged once per business)
+  shown
+  /// the user marked it as not a fit / skip
+  excluded
+  /// the user saved it as a lead
+  lead
+
+  @@map("owner_place_status")
+}
+
+/// What a user has already seen. A business with several listings gets one row per listing.
+model OwnerPlace {
+  ownerId   String           @map("owner_id") @db.Uuid
+  placeId   String           @map("place_id")
+  status    OwnerPlaceStatus @default(shown)
+  runId     String?          @map("run_id") @db.Uuid
+  /// listing that represents the business in the results (the others are its duplicates)
+  primary   Boolean          @default(true)
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  owner User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  place Place      @relation(fields: [placeId], references: [id])
+  run   SearchRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@id([ownerId, placeId])
+  @@index([ownerId, createdAt])
+  @@index([runId])
+  @@map("owner_places")
+}
+
+enum SearchRunStatus {
+  queued
+  running
+  /// finished and delivered the requested number of places
+  done
+  /// finished, but the area ran out of matching places
+  exhausted
+  failed
+
+  @@map("search_run_status")
+}
+
+/// One "find me N leads" request.
+model SearchRun {
+  id         String          @id @default(uuid()) @db.Uuid
+  ownerId    String          @map("owner_id") @db.Uuid
+  status     SearchRunStatus @default(queued)
+  requested  Int
+  delivered  Int             @default(0)
+  /// stage the run is in and its counters, for the progress bar
+  progress   Json            @default("{}")
+  /// estimated Google spend of this run, USD (list prices, before free usage)
+  costUsd    Decimal         @default(0) @map("cost_usd") @db.Decimal(10, 4)
+  error      String?
+  createdAt  DateTime        @default(now()) @map("created_at")
+  startedAt  DateTime?       @map("started_at")
+  finishedAt DateTime?       @map("finished_at")
+
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  candidates  RunCandidate[]
+  ownerPlaces OwnerPlace[]
+
+  @@index([ownerId, createdAt])
+  @@map("search_runs")
+}
+
+/// A place considered by a run, and why it was dropped (null = kept).
+model RunCandidate {
+  runId        String  @map("run_id") @db.Uuid
+  placeId      String  @map("place_id")
+  rejectReason String? @map("reject_reason")
+  score        Float?
+  rank         Float?
+
+  run SearchRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, placeId])
+  @@map("run_candidates")
+}
+
+/// Monthly quota of shown businesses (the subscription plan sets `monthlyLimit`).
+model PlaceQuota {
+  userId       String   @id @map("user_id") @db.Uuid
+  monthlyLimit Int      @default(100) @map("monthly_limit")
+  used         Int      @default(0)
+  /// first day of the current period; `used` resets when a new month starts
+  periodStart  DateTime @map("period_start") @db.Date
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("place_quotas")
+}
+
+// ─── Site analysis (stage 3) ────────────────────────────────────────────────
+
+enum SiteFetchStatus {
+  ok
+  /// too little text without JavaScript; needs a browser
+  thin
+  /// timeout, DNS, TLS or connection error
+  unreachable
+  /// 403/429 or a bot wall
+  blocked
+  /// robots.txt disallows us
+  disallowed
+
+  @@map("site_fetch_status")
+}
+
+/// What we found on a business website, cached per domain.
+model SiteAnalysis {
+  domain       String          @id
+  url          String
+  status       SiteFetchStatus
+  httpStatus   Int?            @map("http_status")
+  /// pages fetched: [{ url, kind: 'home' | 'contact' | 'booking', status }]
+  pages        Json            @default("[]")
+  platform     String?
+  emails       String[]        @default([])
+  /// { facebook?, instagram?, linkedin?, tiktok?, youtube?, x? }
+  socials      Json            @default("{}")
+  bookingTools String[]        @default([]) @map("booking_tools")
+  adPixels     String[]        @default([]) @map("ad_pixels")
+  hasVideo     Boolean         @default(false) @map("has_video")
+  mobileReady  Boolean?        @map("mobile_ready")
+  footerYear   Int?            @map("footer_year")
+  /// cleaned page text for AI scoring (capped)
+  text         String?
+  textTokens   Int?            @map("text_tokens")
+  analyzedAt   DateTime        @map("analyzed_at")
+
+  @@map("site_analyses")
 }
