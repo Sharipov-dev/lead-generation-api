@@ -1,0 +1,56 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type { AuthUser } from '../../../common/types/auth-user.js';
+import type { SiteAnalysis } from '../../../generated/prisma/client.js';
+import { SiteAnalysisService } from '../../site-analysis/services/site-analysis.service.js';
+import { SearchRunsRepository } from '../repositories/search-runs.repository.js';
+import { SiteAnalysesQueries } from '../repositories/site-analyses.queries.js';
+
+@Injectable()
+export class ListRunPlacesUseCase {
+  constructor(
+    private readonly runs: SearchRunsRepository,
+    private readonly sites: SiteAnalysisService,
+    private readonly siteRows: SiteAnalysesQueries,
+  ) {}
+
+  async execute(user: AuthUser, runId: string) {
+    const run = await this.runs.findOwned(runId, user.id);
+    if (!run) throw new NotFoundException('Search run not found');
+
+    const delivered = await this.runs.deliveredPlaces(runId);
+    const domains = delivered.map(({ place }) => (place.website ? this.sites.domainOf(place.website) : null));
+    const rows = await this.siteRows.findByDomains(domains.filter((d): d is string => !!d));
+    const byDomain = new Map(rows.map((r) => [r.domain, r]));
+
+    return delivered.map(({ place, duplicates }, i) => ({
+      placeId: place.id,
+      name: place.name,
+      address: place.address,
+      lat: place.lat,
+      lng: place.lng,
+      primaryType: place.primaryType,
+      phone: place.phone,
+      website: place.website,
+      rating: place.rating,
+      userRatingCount: place.userRatingCount,
+      mapsUri: place.mapsUri,
+      site: siteSummary(domains[i] ? byDomain.get(domains[i]) : undefined),
+      otherListings: duplicates.map((d) => ({ placeId: d.id, name: d.name })),
+    }));
+  }
+}
+
+function siteSummary(site: SiteAnalysis | undefined) {
+  if (!site) return null;
+  return {
+    status: site.status,
+    platform: site.platform,
+    emails: site.emails,
+    socials: (site.socials ?? {}) as Record<string, string>,
+    bookingTools: site.bookingTools,
+    adPixels: site.adPixels,
+    hasVideo: site.hasVideo,
+    mobileReady: site.mobileReady,
+    footerYear: site.footerYear,
+  };
+}

@@ -13,6 +13,8 @@ export interface RouteDoc {
   ok?: StandardSchemaObject;
   /** 201 response body (POST). */
   created?: StandardSchemaObject;
+  /** 202 response body (work queued, routes with `@HttpCode(HttpStatus.ACCEPTED)`). */
+  accepted?: StandardSchemaObject;
   /** 204, no body (routes with `@HttpCode(HttpStatus.NO_CONTENT)`). */
   noContent?: boolean;
   /** Route-specific errors, e.g. `{ 404: 'Lead not found' }`. */
@@ -60,7 +62,7 @@ export function applyApiDocs(list: ControllerDocs[]): void {
 }
 
 function routeDocDecorator(doc: RouteDoc) {
-  const { summary, description, ok, created, noContent, errors = {} } = doc;
+  const { summary, description, ok, created, accepted, noContent, errors = {} } = doc;
   return applyDecorators(
     ApiOperation({ summary, description }),
     ...(ok
@@ -74,6 +76,9 @@ function routeDocDecorator(doc: RouteDoc) {
             standardSchema: created,
           }),
         ]
+      : []),
+    ...(accepted
+      ? [ApiResponse({ status: 202, description: 'Accepted', standardSchema: accepted })]
       : []),
     ...(noContent
       ? [ApiResponse({ status: 204, description: 'No content' })]
