@@ -28,8 +28,19 @@ describe('CompleteSearchProfileUseCase', () => {
     expect(profiles.markCompleted).not.toHaveBeenCalled();
   });
 
+  it('400 when no area is picked', async () => {
+    profiles.findByUserId.mockResolvedValue({ currentStep: 7, areas: [] });
+    await expect(useCase.execute(user)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(profiles.markCompleted).not.toHaveBeenCalled();
+  });
+
   it('marks the profile completed once step 6 is saved', async () => {
-    profiles.findByUserId.mockResolvedValue({ currentStep: 7 });
+    profiles.findByUserId.mockResolvedValue({
+      currentStep: 7,
+      areas: [{ id: 'toronto' }],
+    });
     profiles.markCompleted.mockResolvedValue({ completedAt: new Date() });
 
     await useCase.execute(user);

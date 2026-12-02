@@ -73,14 +73,29 @@ describe('SaveSearchProfileStepUseCase', () => {
     const dto = saveStepSchema.parse({
       step: 3,
       data: {
-        anywhere: false,
         areas: [{ city: 'Toronto', region: 'ON', radiusKm: 25 }],
         languages: ['English'],
         languageOther: 'Ukrainian',
       },
     });
 
-    expect(useCase.toPatch(dto)).toMatchObject({ languageOther: null });
+    expect(useCase.toPatch(dto)).toEqual({
+      areas: [{ city: 'Toronto', region: 'ON', radiusKm: 25 }],
+      languages: ['English'],
+      languageOther: null,
+    });
+  });
+
+  it('step 5: saves popularity levels and the chains switch', () => {
+    const dto = saveStepSchema.parse({
+      step: 5,
+      data: { popularity: ['low', 'medium'], noChains: true },
+    });
+
+    expect(useCase.toPatch(dto)).toEqual({
+      popularity: ['low', 'medium'],
+      noChains: true,
+    });
   });
 });
 
@@ -91,18 +106,37 @@ describe('saveStepSchema', () => {
     expect(fails({ step: 1, data: { services: [] } })).toBe(true);
   });
 
-  it('requires an area unless "anywhere" on step 3', () => {
+  it('requires at least one concrete area on step 3', () => {
+    expect(
+      fails({ step: 3, data: { areas: [], languages: ['English'] } }),
+    ).toBe(true);
+  });
+
+  it('no longer accepts "anywhere" on step 3', () => {
+    const area = { city: 'Toronto', region: 'ON', radiusKm: 25 };
     expect(
       fails({
         step: 3,
-        data: { anywhere: false, areas: [], languages: ['English'] },
+        data: { anywhere: true, areas: [area], languages: ['English'] },
       }),
     ).toBe(true);
     expect(
-      fails({
-        step: 3,
-        data: { anywhere: true, areas: [], languages: ['English'] },
-      }),
+      fails({ step: 3, data: { areas: [area], languages: ['English'] } }),
+    ).toBe(false);
+  });
+
+  it('step 5: requires a known popularity level and rejects old sizes', () => {
+    expect(fails({ step: 5, data: { popularity: [], noChains: true } })).toBe(
+      true,
+    );
+    expect(
+      fails({ step: 5, data: { popularity: ['huge'], noChains: true } }),
+    ).toBe(true);
+    expect(fails({ step: 5, data: { sizes: ['small'], noChains: true } })).toBe(
+      true,
+    );
+    expect(
+      fails({ step: 5, data: { popularity: ['high'], noChains: false } }),
     ).toBe(false);
   });
 

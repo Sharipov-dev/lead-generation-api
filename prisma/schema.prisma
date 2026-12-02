@@ -87,12 +87,14 @@ enum Language {
   @@map("language")
 }
 
-enum BusinessSize {
-  solo
-  small
+/// How many Google reviews a business has compared with others in the same
+/// niche and city (percentile buckets).
+enum PopularityLevel {
+  low
   medium
+  high
 
-  @@map("business_size")
+  @@map("popularity_level")
 }
 
 enum OutreachChannel {
@@ -131,8 +133,7 @@ model SearchProfile {
   pastClients String[] @default([]) @map("past_clients")
   avoid       String[] @default([])
 
-  // step 3 — where
-  anywhere      Boolean    @default(false)
+  // step 3 — where (at least one concrete area)
   /// SearchArea[]: { city, region, radiusKm }
   areas         Json       @default("[]")
   languages     Language[] @default([English])
@@ -142,9 +143,9 @@ model SearchProfile {
   /// Partial<Record<SignalId, 'must' | 'nice' | 'ignore'>>
   signals Json @default("{}")
 
-  // step 5 — business size
-  sizes    BusinessSize[] @default([small, medium])
-  noChains Boolean        @default(true) @map("no_chains")
+  // step 5 — popularity (Google reviews vs. the same niche + city)
+  popularity PopularityLevel[] @default([low, medium, high])
+  noChains   Boolean           @default(true) @map("no_chains")
 
   // step 6 — outreach
   channels OutreachChannel[] @default([])

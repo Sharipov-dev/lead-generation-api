@@ -22,6 +22,10 @@ export class CompleteSearchProfileUseCase {
         `Finish onboarding steps 1–6 first (next step: ${profile.currentStep})`,
       );
     }
+    // "anywhere" was removed: a profile must name at least one concrete area
+    if (!Array.isArray(profile.areas) || profile.areas.length === 0) {
+      throw new BadRequestException('Pick at least one area (step 3)');
+    }
     return this.profiles.markCompleted(authUser.id);
   }
 }

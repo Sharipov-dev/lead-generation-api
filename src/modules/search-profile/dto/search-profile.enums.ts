@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import {
-  BusinessSize,
   ExclusionSource,
   Language,
   OutreachChannel,
+  PopularityLevel,
   ServiceType,
 } from '../../../generated/prisma/enums.js';
 
 /** Closed lists from the onboarding (same ids as the frontend). */
 export const serviceTypeSchema = z.enum(ServiceType);
 export const languageSchema = z.enum(Language);
-export const businessSizeSchema = z.enum(BusinessSize);
+export const popularityLevelSchema = z.enum(PopularityLevel);
 export const outreachChannelSchema = z.enum(OutreachChannel);
 export const exclusionSourceSchema = z.enum(ExclusionSource);
 
@@ -32,6 +32,7 @@ export const SIGNAL_IDS = [
   'reviews',
   'rating',
   'claimed',
+  // legacy: no longer offered in onboarding (we have no data source, see TASK-10); kept so saved profiles still parse
   'replies',
   'booking',
   'ads',

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import {
-  businessSizeSchema,
   languageSchema,
   outreachChannelSchema,
+  popularityLevelSchema,
   priceRangeSchema,
   searchAreaSchema,
   serviceTypeSchema,
@@ -30,22 +30,18 @@ const step2Schema = z.strictObject({
   avoid: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
 });
 
-const step3Schema = z
-  .strictObject({
-    anywhere: z.boolean(),
-    areas: z.array(searchAreaSchema).max(50),
-    languages: z.array(languageSchema).min(1, 'Pick a language'),
-    languageOther: z.string().trim().max(100).optional(),
-  })
-  .refine((v) => v.anywhere || v.areas.length > 0, {
-    message: 'Add an area or search anywhere',
-    path: ['areas'],
-  });
+const step3Schema = z.strictObject({
+  areas: z.array(searchAreaSchema).min(1, 'Add at least one area').max(50),
+  languages: z.array(languageSchema).min(1, 'Pick a language'),
+  languageOther: z.string().trim().max(100).optional(),
+});
 
 const step4Schema = z.strictObject({ signals: signalMapSchema });
 
 const step5Schema = z.strictObject({
-  sizes: z.array(businessSizeSchema).min(1, 'Pick at least one size'),
+  popularity: z
+    .array(popularityLevelSchema)
+    .min(1, 'Pick at least one popularity level'),
   noChains: z.boolean(),
 });
 

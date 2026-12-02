@@ -18,7 +18,7 @@ export const searchProfileDocs = defineApiDocs(SearchProfileController, {
     summary: 'Finish onboarding (sets completedAt)',
     ok: searchProfileResponseSchema,
     errors: {
-      400: 'Steps 1–6 are not saved yet',
+      400: 'Steps 1–6 are not saved yet, or no area is picked',
       404: 'Onboarding not started yet',
     },
   },

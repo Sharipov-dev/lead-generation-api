@@ -46,7 +46,6 @@ export class SaveSearchProfileStepUseCase {
         };
       case 3:
         return {
-          anywhere: dto.data.anywhere,
           areas: dto.data.areas,
           languages: dto.data.languages,
           languageOther: dto.data.languages.includes('Other')
@@ -56,7 +55,10 @@ export class SaveSearchProfileStepUseCase {
       case 4:
         return { signals: dto.data.signals };
       case 5:
-        return { sizes: dto.data.sizes, noChains: dto.data.noChains };
+        return {
+          popularity: dto.data.popularity,
+          noChains: dto.data.noChains,
+        };
       case 6:
         return { channels: dto.data.channels };
       case 7:
