@@ -6,6 +6,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    exclude: ['**/node_modules/**', 'dist/**', 'services/**'],
     // dummy values so the Zod env validation passes; DB and Firebase are mocked
     env: {
       NODE_ENV: 'test',

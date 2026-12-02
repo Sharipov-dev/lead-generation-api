@@ -8,5 +8,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    // services/* are separate apps with their own test setup
+    exclude: ['**/node_modules/**', 'dist/**', 'services/**'],
   },
 });

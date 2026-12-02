@@ -1,4 +1,4 @@
-# Local Postgres for development. Start: `npm run db:up`, stop: `npm run db:down`.
+# Local Postgres and Redis for development. Start: `npm run db:up`, stop: `npm run db:down`.
 services:
   postgres:
     image: postgres:17-alpine
@@ -18,5 +18,22 @@ services:
       timeout: 3s
       retries: 30
 
+  redis:
+    image: redis:7.4-alpine
+    container_name: lead-generation-redis
+    restart: unless-stopped
+    # AOF keeps queued jobs across restarts; BullMQ needs noeviction
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '6380:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
+  redis-data:

@@ -9,6 +9,20 @@ const configuration = () => {
     database: {
       url: env.DATABASE_URL,
     },
+    redis: {
+      url: env.REDIS_URL,
+    },
+    places: {
+      apiKey: env.GOOGLE_PLACES_API_KEY ?? null,
+      paidEnabled: env.PLACES_PAID_ENABLED,
+      maxUsdPerRun: env.PLACES_MAX_USD_PER_RUN,
+      requestsPerMinute: env.PLACES_REQUESTS_PER_MINUTE,
+      dailyRequestCap: env.PLACES_DAILY_REQUEST_CAP,
+    },
+    scoring: {
+      url: env.SCORING_SERVICE_URL ?? null,
+      secret: env.SCORING_SERVICE_SECRET ?? null,
+    },
     firebase: {
       projectId: env.FIREBASE_PROJECT_ID,
       serviceAccount:

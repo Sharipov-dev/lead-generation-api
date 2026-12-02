@@ -18,6 +18,27 @@ export const envSchema = z
 
     // Google Places API (New) — server key restricted to places.googleapis.com
     GOOGLE_PLACES_API_KEY: z.string().min(1).optional(),
+    // Paid Places calls (Enterprise fields) are off unless explicitly enabled.
+    // IDs-only sweeps are free and always allowed.
+    PLACES_PAID_ENABLED: z.stringbool().default(false),
+    // Spend cap per search run, USD at list prices (before Google's free usage)
+    PLACES_MAX_USD_PER_RUN: z.coerce.number().nonnegative().default(1),
+    // Google allows 600 Text Search requests per minute per project; stay below it
+    PLACES_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(500),
+    // Our own daily cap on all Places requests (the Cloud quota is the hard one)
+    PLACES_DAILY_REQUEST_CAP: z.coerce.number().int().positive().default(2500),
+
+    // Redis: search-run queue, Places rate limit
+    REDIS_URL: z.url().default('redis://localhost:6380'),
+
+    // AI scoring microservice (services/scoring). Unset = search runs without AI scoring.
+    SCORING_SERVICE_URL: z.url().optional(),
+    // Shared HS256 secret for the service token; at least 32 bytes
+    SCORING_SERVICE_SECRET: z.string().min(32).optional(),
+  })
+  .refine((env) => !env.SCORING_SERVICE_URL || !!env.SCORING_SERVICE_SECRET, {
+    message: 'SCORING_SERVICE_SECRET is required when SCORING_SERVICE_URL is set',
+    path: ['SCORING_SERVICE_SECRET'],
   })
   .refine((env) => !!env.FIREBASE_CLIENT_EMAIL === !!env.FIREBASE_PRIVATE_KEY, {
     message:
