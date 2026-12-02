@@ -1,0 +1,520 @@
+[
+  {
+    "industry": "Renovation contractors",
+    "label": "Renovation contractors",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "renovation contractor",
+      "home renovation company",
+      "kitchen renovation",
+      "bathroom renovation",
+      "basement renovation"
+    ],
+    "note": "No Table A type. general_contractor exists only in Table B (cannot be used in includedType); it can still be checked in the response types.",
+    "status": "active"
+  },
+  {
+    "industry": "General contractors",
+    "label": "General contractors",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "general contractor",
+      "construction company",
+      "commercial contractor"
+    ],
+    "note": "general_contractor is Table B only, so it cannot be used as includedType; filter on response types instead.",
+    "status": "active"
+  },
+  {
+    "industry": "Property managers",
+    "label": "Property managers",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "property management company",
+      "property manager",
+      "condominium management"
+    ],
+    "note": "No Table A type. real_estate_agency is a different business and would add noise.",
+    "status": "active"
+  },
+  {
+    "industry": "Interior designers",
+    "label": "Interior designers",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "interior designer",
+      "interior design studio"
+    ],
+    "note": "No Table A type.",
+    "status": "active"
+  },
+  {
+    "industry": "Architects",
+    "label": "Architects",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "architect",
+      "architecture firm"
+    ],
+    "note": "No Table A type.",
+    "status": "active"
+  },
+  {
+    "industry": "Kitchen & bath showrooms",
+    "label": "Kitchen & bath showrooms",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "kitchen showroom",
+      "bathroom showroom",
+      "kitchen cabinet store",
+      "bathroom fixtures showroom"
+    ],
+    "note": "No precise type. home_improvement_store / home_goods_store would mostly return big-box stores.",
+    "status": "active"
+  },
+  {
+    "industry": "Offices",
+    "label": "Offices",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [],
+    "note": "Decision 2026-12-02: too vague. Small offices are tagged by profession, and Law firms and Accountants are already separate niches. Remove from the onboarding catalog.",
+    "status": "drop"
+  },
+  {
+    "industry": "Retail stores",
+    "label": "Retail stores",
+    "strategy": "type",
+    "placeTypes": [
+      "clothing_store",
+      "gift_shop",
+      "home_goods_store",
+      "shoe_store",
+      "jewelry_store"
+    ],
+    "textQueries": [],
+    "note": "Decision 2026-12-02: the generic `store` type is dropped; only these sub-types (one request per type).",
+    "status": "active"
+  },
+  {
+    "industry": "Real estate agencies",
+    "label": "Real estate agencies",
+    "strategy": "type",
+    "placeTypes": [
+      "real_estate_agency"
+    ],
+    "textQueries": [],
+    "note": "Decision 2026-12-02: merged into Real estate (same businesses).",
+    "status": "merged",
+    "mergedInto": "Real estate"
+  },
+  {
+    "industry": "Warehouses",
+    "label": "Warehouses",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [],
+    "note": "Decision 2026-12-02: warehouse_store is Costco-style retail and text queries are noisy. Remove from the onboarding catalog.",
+    "status": "drop"
+  },
+  {
+    "industry": "Schools",
+    "label": "Schools",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "private school",
+      "independent school"
+    ],
+    "note": "Decision 2026-12-02: private schools only (public schools buy through school boards). Table A has no private-school type, so text only; results with type school are kept.",
+    "status": "active"
+  },
+  {
+    "industry": "Dentists",
+    "label": "Dentists",
+    "strategy": "type",
+    "placeTypes": [
+      "dentist",
+      "dental_clinic"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Orthodontists",
+    "label": "Orthodontists",
+    "strategy": "both",
+    "placeTypes": [
+      "dentist"
+    ],
+    "textQueries": [
+      "orthodontist"
+    ],
+    "note": "No orthodontist type. Best request: textQuery \"orthodontist\" with includedType dentist (dentist alone is too broad).",
+    "status": "active"
+  },
+  {
+    "industry": "Restaurants",
+    "label": "Restaurants",
+    "strategy": "type",
+    "placeTypes": [
+      "restaurant"
+    ],
+    "textQueries": [],
+    "note": "Cuisine sub-types (pizza_restaurant etc.) normally also carry restaurant in their types.",
+    "status": "active"
+  },
+  {
+    "industry": "Cafés",
+    "label": "Cafés",
+    "strategy": "type",
+    "placeTypes": [
+      "cafe",
+      "coffee_shop"
+    ],
+    "textQueries": [],
+    "note": "Google splits cafes between cafe and coffee_shop; query both.",
+    "status": "active"
+  },
+  {
+    "industry": "Bakeries",
+    "label": "Bakeries",
+    "strategy": "type",
+    "placeTypes": [
+      "bakery",
+      "pastry_shop",
+      "cake_shop"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Plumbers",
+    "label": "Plumbers",
+    "strategy": "type",
+    "placeTypes": [
+      "plumber"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Electricians",
+    "label": "Electricians",
+    "strategy": "type",
+    "placeTypes": [
+      "electrician"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Roofers",
+    "label": "Roofers",
+    "strategy": "both",
+    "placeTypes": [
+      "roofing_contractor"
+    ],
+    "textQueries": [
+      "roof repair",
+      "roofing company"
+    ],
+    "note": "Some roofers are tagged general_contractor (Table B), which the type query misses.",
+    "status": "active"
+  },
+  {
+    "industry": "Landscaping",
+    "label": "Landscaping",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "landscaping company",
+      "landscaper",
+      "lawn care service"
+    ],
+    "note": "No Table A type.",
+    "status": "active"
+  },
+  {
+    "industry": "Cleaning services",
+    "label": "Cleaning services",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "commercial cleaning service",
+      "janitorial service",
+      "house cleaning service"
+    ],
+    "note": "No Table A type; laundry is a different business.",
+    "status": "active"
+  },
+  {
+    "industry": "Law firms",
+    "label": "Law firms",
+    "strategy": "type",
+    "placeTypes": [
+      "lawyer"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Accountants",
+    "label": "Accountants",
+    "strategy": "type",
+    "placeTypes": [
+      "accounting"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Salons",
+    "label": "Salons",
+    "strategy": "type",
+    "placeTypes": [
+      "hair_salon",
+      "beauty_salon",
+      "nail_salon",
+      "hair_care"
+    ],
+    "textQueries": [],
+    "note": "barber_shop is left to Barbers.",
+    "status": "active"
+  },
+  {
+    "industry": "Barbers",
+    "label": "Barbers",
+    "strategy": "type",
+    "placeTypes": [
+      "barber_shop"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Gyms",
+    "label": "Gyms",
+    "strategy": "type",
+    "placeTypes": [
+      "gym",
+      "fitness_center"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Yoga studios",
+    "label": "Yoga studios",
+    "strategy": "type",
+    "placeTypes": [
+      "yoga_studio"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Physiotherapy",
+    "label": "Physiotherapy",
+    "strategy": "both",
+    "placeTypes": [
+      "physiotherapist"
+    ],
+    "textQueries": [
+      "physiotherapy clinic"
+    ],
+    "note": "Canadian clinics are often listed as physiotherapy/rehab clinics under medical_clinic, which the type query misses.",
+    "status": "active"
+  },
+  {
+    "industry": "Chiropractors",
+    "label": "Chiropractors",
+    "strategy": "type",
+    "placeTypes": [
+      "chiropractor"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Veterinarians",
+    "label": "Veterinarians",
+    "strategy": "type",
+    "placeTypes": [
+      "veterinary_care"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Auto repair",
+    "label": "Auto repair",
+    "strategy": "type",
+    "placeTypes": [
+      "car_repair"
+    ],
+    "textQueries": [],
+    "note": "Body shops are usually car_repair too; tire_shop left out.",
+    "status": "active"
+  },
+  {
+    "industry": "Car dealers",
+    "label": "Car dealers",
+    "strategy": "type",
+    "placeTypes": [
+      "car_dealer"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Real estate",
+    "label": "Real estate",
+    "strategy": "both",
+    "placeTypes": [
+      "real_estate_agency"
+    ],
+    "textQueries": [
+      "realtor",
+      "real estate agent"
+    ],
+    "note": "Decision 2026-12-02: absorbs Real estate agencies. Type covers agencies, text adds individual realtors.",
+    "status": "active"
+  },
+  {
+    "industry": "Hotels",
+    "label": "Hotels",
+    "strategy": "type",
+    "placeTypes": [
+      "hotel",
+      "motel",
+      "extended_stay_hotel",
+      "resort_hotel"
+    ],
+    "textQueries": [],
+    "note": "inn and bed_and_breakfast left out; lodging is too broad.",
+    "status": "active"
+  },
+  {
+    "industry": "Florists",
+    "label": "Florists",
+    "strategy": "type",
+    "placeTypes": [
+      "florist"
+    ],
+    "textQueries": [],
+    "note": "",
+    "status": "active"
+  },
+  {
+    "industry": "Med spas",
+    "label": "Med spas",
+    "strategy": "both",
+    "placeTypes": [
+      "skin_care_clinic"
+    ],
+    "textQueries": [
+      "med spa",
+      "medical aesthetics clinic",
+      "laser skin clinic"
+    ],
+    "note": "No med spa type. spa / massage_spa would return day spas.",
+    "status": "active"
+  },
+  {
+    "industry": "Boutiques",
+    "label": "Boutiques",
+    "strategy": "both",
+    "placeTypes": [
+      "womens_clothing_store",
+      "clothing_store"
+    ],
+    "textQueries": [
+      "boutique",
+      "clothing boutique"
+    ],
+    "note": "Clothing types include chains; rely on the noChains filter or the text query.",
+    "status": "active"
+  },
+  {
+    "industry": "Clinics",
+    "label": "Clinics",
+    "strategy": "type",
+    "placeTypes": [
+      "medical_clinic",
+      "medical_center"
+    ],
+    "textQueries": [],
+    "note": "Decision 2026-12-02: `doctor` removed — it adds solo physicians (the same practitioner-listing problem as dentists).",
+    "status": "active"
+  },
+  {
+    "industry": "Daycares",
+    "label": "Daycares",
+    "strategy": "both",
+    "placeTypes": [
+      "child_care_agency",
+      "preschool"
+    ],
+    "textQueries": [
+      "daycare",
+      "child care centre"
+    ],
+    "note": "Home daycares are often not typed child_care_agency.",
+    "status": "active"
+  },
+  {
+    "industry": "Bars & nightclubs",
+    "label": "Bars & nightclubs",
+    "strategy": "type",
+    "placeTypes": [
+      "bar",
+      "night_club",
+      "pub"
+    ],
+    "textQueries": [],
+    "note": "Sub-types (cocktail_bar, sports_bar, wine_bar) normally also carry bar.",
+    "status": "active"
+  },
+  {
+    "industry": "Pawn shops",
+    "label": "Pawn shops",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "pawn shop"
+    ],
+    "note": "No Table A type.",
+    "status": "active"
+  },
+  {
+    "industry": "Cannabis stores",
+    "label": "Cannabis stores",
+    "strategy": "text",
+    "placeTypes": [],
+    "textQueries": [
+      "cannabis store",
+      "cannabis dispensary"
+    ],
+    "note": "No Table A type.",
+    "status": "active"
+  }
+]

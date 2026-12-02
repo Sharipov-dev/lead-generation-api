@@ -24,3 +24,6 @@ npm-debug.log*
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+# Dev script output (places-grid sweeps)
+/tmp
