@@ -16,9 +16,11 @@ import { ResolveAuthUserUseCase } from '../../users/use-cases/resolve-auth-user.
 import { FIREBASE_AUTH } from '../firebase-admin.provider.js';
 
 /**
- * 1. Verifies a Firebase ID token (Authorization: Bearer <idToken>).
- *    The signature is checked locally against Google's public keys (cached).
- *    When a service account is configured, token revocation is checked too
+ * 1. Verifies the bearer credential (Authorization: Bearer <credential>):
+ *    a Firebase ID token (browser / mobile clients) or, failing that, a Firebase
+ *    session cookie (the Next.js server forwards its `__session` cookie).
+ *    Signatures are checked locally against Google's public keys (cached).
+ *    When a service account is configured, revocation is checked too
  *    (one request to Firebase per call).
  * 2. Resolves our user by firebase_uid (created on first sign-in) and puts it
  *    on `req.user` — `req.user.id` is our users.id, not the Firebase UID.
@@ -70,6 +72,11 @@ export class FirebaseAuthGuard implements CanActivate {
   private async verify(token: string): Promise<DecodedIdToken> {
     try {
       return await this.auth.verifyIdToken(token, this.checkRevoked);
+    } catch {
+      // not an ID token (or an invalid one): try it as a session cookie
+    }
+    try {
+      return await this.auth.verifySessionCookie(token, this.checkRevoked);
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }

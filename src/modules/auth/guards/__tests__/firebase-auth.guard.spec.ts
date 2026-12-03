@@ -20,7 +20,7 @@ function makeCtx(headers: Record<string, string> = {}) {
 function makeGuard(
   opts: { isPublic?: boolean; serviceAccount?: boolean } = {},
 ) {
-  const auth = { verifyIdToken: vi.fn() };
+  const auth = { verifyIdToken: vi.fn(), verifySessionCookie: vi.fn() };
   const resolveUser = {
     execute: vi.fn(async () => ({ id: OUR_ID })),
   };
@@ -63,6 +63,9 @@ describe('FirebaseAuthGuard', () => {
   it('rejects tokens that Firebase fails to verify, without touching the DB', async () => {
     const { guard, auth, resolveUser } = makeGuard();
     auth.verifyIdToken.mockRejectedValue(new Error('auth/id-token-expired'));
+    auth.verifySessionCookie.mockRejectedValue(
+      new Error('auth/argument-error'),
+    );
     const { ctx } = makeCtx({ authorization: 'Bearer bad' });
 
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
@@ -106,6 +109,7 @@ describe('FirebaseAuthGuard', () => {
   it('propagates DB errors instead of turning them into 401', async () => {
     const { guard, auth, resolveUser } = makeGuard();
     auth.verifyIdToken.mockResolvedValue({ uid: 'firebase-uid-1' });
+    auth.verifySessionCookie.mockRejectedValue(new Error('not reached'));
     resolveUser.execute.mockRejectedValue(new Error('db down'));
     const { ctx } = makeCtx({ authorization: 'Bearer good' });
 
@@ -119,5 +123,71 @@ describe('FirebaseAuthGuard', () => {
 
     await guard.canActivate(ctx);
     expect(auth.verifyIdToken).toHaveBeenCalledWith('good', true);
+  });
+
+  describe('session cookie fallback', () => {
+    it('does not try the session cookie when the ID token verifies', async () => {
+      const { guard, auth } = makeGuard();
+      auth.verifyIdToken.mockResolvedValue({ uid: 'firebase-uid-1' });
+      const { ctx } = makeCtx({ authorization: 'Bearer good' });
+
+      await guard.canActivate(ctx);
+      expect(auth.verifySessionCookie).not.toHaveBeenCalled();
+    });
+
+    it('accepts a session cookie when the credential is not an ID token', async () => {
+      const { guard, auth, resolveUser } = makeGuard();
+      auth.verifyIdToken.mockRejectedValue(new Error('auth/argument-error'));
+      auth.verifySessionCookie.mockResolvedValue({
+        uid: 'firebase-uid-3',
+        email: 'c@d.co',
+        email_verified: true,
+      });
+      const { ctx, req } = makeCtx({ authorization: 'Bearer session-cookie' });
+
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(auth.verifySessionCookie).toHaveBeenCalledWith(
+        'session-cookie',
+        false,
+      );
+      expect(resolveUser.execute).toHaveBeenCalledWith({
+        firebaseUid: 'firebase-uid-3',
+        email: 'c@d.co',
+      });
+      expect(req.user).toEqual({
+        id: OUR_ID,
+        firebaseUid: 'firebase-uid-3',
+        email: 'c@d.co',
+        emailVerified: true,
+      });
+    });
+
+    it('checks session cookie revocation when a service account is configured', async () => {
+      const { guard, auth } = makeGuard({ serviceAccount: true });
+      auth.verifyIdToken.mockRejectedValue(new Error('auth/argument-error'));
+      auth.verifySessionCookie.mockResolvedValue({ uid: 'firebase-uid-3' });
+      const { ctx } = makeCtx({ authorization: 'Bearer session-cookie' });
+
+      await guard.canActivate(ctx);
+      expect(auth.verifyIdToken).toHaveBeenCalledWith('session-cookie', true);
+      expect(auth.verifySessionCookie).toHaveBeenCalledWith(
+        'session-cookie',
+        true,
+      );
+    });
+
+    it('rejects a revoked session cookie without touching the DB', async () => {
+      const { guard, auth, resolveUser } = makeGuard({ serviceAccount: true });
+      auth.verifyIdToken.mockRejectedValue(new Error('auth/argument-error'));
+      auth.verifySessionCookie.mockRejectedValue(
+        new Error('auth/session-cookie-revoked'),
+      );
+      const { ctx } = makeCtx({ authorization: 'Bearer revoked-cookie' });
+
+      await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(resolveUser.execute).not.toHaveBeenCalled();
+    });
   });
 });
