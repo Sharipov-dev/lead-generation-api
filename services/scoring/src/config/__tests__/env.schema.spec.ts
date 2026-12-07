@@ -7,7 +7,7 @@ describe('validateEnv', () => {
     expect(validateEnv({ SCORING_SERVICE_SECRET: SECRET })).toMatchObject({
       PORT: 3100,
       SCORING_MODEL: 'fake',
-      GEMINI_MODEL: 'gemini-3.5-flash',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
       SCORING_BATCH_SIZE: 10,
     });
   });

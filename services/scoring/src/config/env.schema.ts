@@ -24,7 +24,7 @@ export const envSchema = z
     // fake = deterministic, free (default). gemini = real calls, costs money.
     SCORING_MODEL: z.enum(['fake', 'gemini']).default('fake'),
     GEMINI_API_KEY: optionalString,
-    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
+    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
     GEMINI_TIMEOUT_MS: z.coerce
       .number()
       .int()
