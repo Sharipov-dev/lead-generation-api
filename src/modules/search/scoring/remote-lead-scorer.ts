@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Place, SearchProfile, SiteAnalysis } from '../../../generated/prisma/client.js';
 import { SITE_TEXT_MAX_CHARS, type ScorePlace } from '../../scoring/dto/scoring.contract.js';
 import { ScoringClient } from '../../scoring/services/scoring.client.js';
-import { AiScore, LeadScorer } from './lead-scorer.js';
+import { type AiScoringResult, LeadScorer } from './lead-scorer.js';
 
 /**
  * Signals code can't check (Places and the site analysis don't answer them).
@@ -24,8 +24,8 @@ export class RemoteLeadScorer extends LeadScorer {
     return this.client.isEnabled();
   }
 
-  async score(profile: SearchProfile, places: readonly { place: Place; site: SiteAnalysis | null }[]): Promise<Map<string, AiScore>> {
-    const result = new Map<string, AiScore>();
+  async score(profile: SearchProfile, places: readonly { place: Place; site: SiteAnalysis | null }[]): Promise<AiScoringResult> {
+    const result: AiScoringResult = { scores: new Map(), usage: null };
     if (profile.services.length === 0 || places.length === 0) return result;
 
     const weights = (profile.signals ?? {}) as Record<string, string>;
@@ -46,10 +46,15 @@ export class RemoteLeadScorer extends LeadScorer {
       const chunk = places.slice(i, i + CHUNK);
       const response = await this.client.score({ profile: scoreProfile, places: chunk.map(toScorePlace) });
       if (!response) return result; // service down or failed: rank by code score only
+      result.usage = {
+        model: response.model,
+        inputTokens: (result.usage?.inputTokens ?? 0) + response.usage.inputTokens,
+        outputTokens: (result.usage?.outputTokens ?? 0) + response.usage.outputTokens,
+      };
       for (const s of response.scores) {
         // a must-have signal the model answered "no" makes the place a no-fit
         const mustFailed = Object.entries(signals).some(([id, w]) => w === 'must' && s.signals[id] === 'no');
-        result.set(s.placeId, {
+        result.scores.set(s.placeId, {
           score: s.score,
           verdict: mustFailed ? 'no_fit' : s.verdict,
           reasons: s.reasons,

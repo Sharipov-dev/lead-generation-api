@@ -23,6 +23,10 @@ export const searchRunResponseSchema = z
       unknownAreas: z.array(z.string()).optional(),
     }),
     costUsd: z.string().describe('Estimated Google spend at list prices, USD'),
+    aiModel: z.string().nullable().describe('Model that scored the run; null when AI scoring did not run'),
+    aiInputTokens: z.number().int(),
+    aiOutputTokens: z.number().int(),
+    aiCostUsd: z.string().describe('Estimated AI scoring spend at list prices, USD'),
     error: z.string().nullable(),
     createdAt: z.iso.datetime(),
     startedAt: z.iso.datetime().nullable(),
@@ -60,6 +64,14 @@ export const foundPlaceResponseSchema = z
     site: siteSummarySchema.nullable(),
     /** other Google listings of the same business (e.g. its practitioners) */
     otherListings: z.array(z.object({ placeId: z.string(), name: z.string().nullable() })),
+    /** AI scoring result; null when the AI did not rate this place */
+    ai: z
+      .object({
+        score: z.number().int().min(0).max(100).nullable(),
+        verdict: z.enum(['fit', 'maybe', 'no_fit', 'unknown']),
+        reasons: z.array(z.string()),
+      })
+      .nullable(),
   })
   .meta({ id: 'FoundPlace' });
 

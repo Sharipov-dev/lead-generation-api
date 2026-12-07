@@ -12,7 +12,8 @@ import { EnrichmentService, type EnrichmentStep } from '../enrichment/enrichment
 import { DeliveryQueries } from '../repositories/delivery.queries.js';
 import { SearchInputsRepository, type SearchInputs } from '../repositories/search-inputs.repository.js';
 import { SearchRunsRepository, type CandidateRecord, type RunProgress } from '../repositories/search-runs.repository.js';
-import { LeadScorer } from '../scoring/lead-scorer.js';
+import { aiCostUsd } from '../../scoring/ai-pricing.js';
+import { LeadScorer, type AiScore } from '../scoring/lead-scorer.js';
 import { candidateBusinesses, toListing } from '../selection/grouping.js';
 import {
   buildSkipList,
@@ -153,14 +154,16 @@ export class SearchPipelineService {
         siteMap,
       );
       let ranked = withSites.businesses;
+      let aiScores = new Map<string, AiScore>();
 
       // 4. AI scoring of the best, if the scoring service is configured
       if (this.scorer.isEnabled() && ranked.length > 0) {
         progress.stage = 'scoring';
         await save();
-        const scored = await this.applyAiScores(ranked, inputs, siteMap, run.requested * PIPELINE.aiScoringFactor, withSites.reasons);
+        const scored = await this.applyAiScores(runId, ranked, inputs, siteMap, run.requested * PIPELINE.aiScoringFactor, withSites.reasons);
         ranked = scored.ranked;
-        progress.aiScored = scored.count;
+        aiScores = scored.scores;
+        progress.aiScored = scored.scores.size;
       }
 
       // 5. delivery within the quota
@@ -173,7 +176,7 @@ export class SearchPipelineService {
         run.requested,
       );
 
-      await this.runs.saveCandidates(runId, this.candidateRecords(poolIds, selection, withSites));
+      await this.runs.saveCandidates(runId, this.candidateRecords(poolIds, selection, withSites, ranked, aiScores));
       progress.stage = 'done';
       await save();
       await this.runs.finish(runId, delivered.length >= run.requested ? 'done' : 'exhausted');
@@ -233,17 +236,23 @@ export class SearchPipelineService {
   }
 
   private async applyAiScores(
+    runId: string,
     ranked: RankedBusiness[],
     inputs: SearchInputs,
     sites: ReadonlyMap<string, SiteAnalysis>,
     limit: number,
     reasons: Map<string, RejectReason | null>,
-  ): Promise<{ ranked: RankedBusiness[]; count: number }> {
+  ): Promise<{ ranked: RankedBusiness[]; scores: Map<string, AiScore> }> {
     const head = ranked.slice(0, limit);
-    const scores = await this.scorer.score(
+    const { scores, usage } = await this.scorer.score(
       inputs.profile,
       head.map((b) => ({ place: b.primary, site: sites.get(b.primary.id) ?? null })),
     );
+    if (usage) {
+      const cost = aiCostUsd(usage);
+      if (cost === null) this.logger.warn(`No price for AI model ${usage.model}; its spend is recorded as $0`);
+      await this.runs.recordAiUsage(runId, usage, cost ?? 0);
+    }
     const rescored = head
       .filter((b) => {
         if (scores.get(b.primary.id)?.verdict !== 'no_fit') return true;
@@ -256,20 +265,32 @@ export class SearchPipelineService {
         return { ...b, score, rank: rankOf(score, b.primary.timesShown) };
       })
       .sort((a, b) => b.rank - a.rank);
-    return { ranked: [...rescored, ...ranked.slice(limit)], count: scores.size };
+    return { ranked: [...rescored, ...ranked.slice(limit)], scores };
   }
 
   private candidateRecords(
     poolIds: readonly string[],
     first: { reasons: Map<string, RejectReason | null>; businesses: RankedBusiness[] },
     final: { reasons: Map<string, RejectReason | null>; businesses: RankedBusiness[] },
+    ranked: readonly RankedBusiness[],
+    ai: ReadonlyMap<string, AiScore>,
   ): CandidateRecord[] {
+    // later lists win: `ranked` carries the scores after the AI re-ranking
     const scored = new Map<string, RankedBusiness>();
-    for (const b of [...first.businesses, ...final.businesses]) scored.set(b.primary.id, b);
+    for (const b of [...first.businesses, ...final.businesses, ...ranked]) scored.set(b.primary.id, b);
     return poolIds.map((placeId) => {
       const reason = final.reasons.has(placeId) ? final.reasons.get(placeId)! : (first.reasons.get(placeId) ?? null);
       const b = scored.get(placeId);
-      return { placeId, rejectReason: reason, score: b?.score ?? null, rank: b?.rank ?? null };
+      const a = ai.get(placeId);
+      return {
+        placeId,
+        rejectReason: reason,
+        score: b?.score ?? null,
+        rank: b?.rank ?? null,
+        aiScore: a?.score ?? null,
+        aiVerdict: a?.verdict ?? null,
+        aiReasons: a?.reasons ?? [],
+      };
     });
   }
 }

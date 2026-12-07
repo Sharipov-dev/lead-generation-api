@@ -21,8 +21,10 @@ export class ListRunPlacesUseCase {
     const domains = delivered.map(({ place }) => (place.website ? this.sites.domainOf(place.website) : null));
     const rows = await this.siteRows.findByDomains(domains.filter((d): d is string => !!d));
     const byDomain = new Map(rows.map((r) => [r.domain, r]));
+    const results = await this.runs.aiResults(runId, delivered.map(({ place }) => place.id));
+    const byPlace = new Map(results.map((r) => [r.placeId, r]));
 
-    return delivered.map(({ place, duplicates }, i) => ({
+    const places = delivered.map(({ place, duplicates }, i) => ({
       placeId: place.id,
       name: place.name,
       address: place.address,
@@ -36,7 +38,13 @@ export class ListRunPlacesUseCase {
       mapsUri: place.mapsUri,
       site: siteSummary(domains[i] ? byDomain.get(domains[i]) : undefined),
       otherListings: duplicates.map((d) => ({ placeId: d.id, name: d.name })),
+      ai: aiSummary(byPlace.get(place.id)),
+      rank: byPlace.get(place.id)?.rank ?? null,
     }));
+    // best first: the run's final rank (after the AI re-ranking)
+    return places
+      .sort((a, b) => (b.rank ?? -Infinity) - (a.rank ?? -Infinity))
+      .map(({ rank: _rank, ...place }) => place);
   }
 }
 
@@ -53,4 +61,9 @@ function siteSummary(site: SiteAnalysis | undefined) {
     mobileReady: site.mobileReady,
     footerYear: site.footerYear,
   };
+}
+
+function aiSummary(row: { aiScore: number | null; aiVerdict: string | null; aiReasons: string[] } | undefined) {
+  if (!row?.aiVerdict) return null;
+  return { score: row.aiScore, verdict: row.aiVerdict, reasons: row.aiReasons };
 }

@@ -316,19 +316,24 @@ enum SearchRunStatus {
 
 /// One "find me N leads" request.
 model SearchRun {
-  id         String          @id @default(uuid()) @db.Uuid
-  ownerId    String          @map("owner_id") @db.Uuid
-  status     SearchRunStatus @default(queued)
-  requested  Int
-  delivered  Int             @default(0)
+  id             String          @id @default(uuid()) @db.Uuid
+  ownerId        String          @map("owner_id") @db.Uuid
+  status         SearchRunStatus @default(queued)
+  requested      Int
+  delivered      Int             @default(0)
   /// stage the run is in and its counters, for the progress bar
-  progress   Json            @default("{}")
+  progress       Json            @default("{}")
   /// estimated Google spend of this run, USD (list prices, before free usage)
-  costUsd    Decimal         @default(0) @map("cost_usd") @db.Decimal(10, 4)
-  error      String?
-  createdAt  DateTime        @default(now()) @map("created_at")
-  startedAt  DateTime?       @map("started_at")
-  finishedAt DateTime?       @map("finished_at")
+  costUsd        Decimal         @default(0) @map("cost_usd") @db.Decimal(10, 4)
+  /// AI scoring of this run: model, tokens and estimated spend (USD, list prices)
+  aiModel        String?         @map("ai_model")
+  aiInputTokens  Int             @default(0) @map("ai_input_tokens")
+  aiOutputTokens Int             @default(0) @map("ai_output_tokens")
+  aiCostUsd      Decimal         @default(0) @map("ai_cost_usd") @db.Decimal(10, 4)
+  error          String?
+  createdAt      DateTime        @default(now()) @map("created_at")
+  startedAt      DateTime?       @map("started_at")
+  finishedAt     DateTime?       @map("finished_at")
 
   owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   candidates  RunCandidate[]
@@ -340,11 +345,15 @@ model SearchRun {
 
 /// A place considered by a run, and why it was dropped (null = kept).
 model RunCandidate {
-  runId        String  @map("run_id") @db.Uuid
-  placeId      String  @map("place_id")
-  rejectReason String? @map("reject_reason")
+  runId        String   @map("run_id") @db.Uuid
+  placeId      String   @map("place_id")
+  rejectReason String?  @map("reject_reason")
   score        Float?
   rank         Float?
+  /// AI scoring result (null when the AI didn't rate this place)
+  aiScore      Int?     @map("ai_score")
+  aiVerdict    String?  @map("ai_verdict")
+  aiReasons    String[] @default([]) @map("ai_reasons")
 
   run SearchRun @relation(fields: [runId], references: [id], onDelete: Cascade)
 

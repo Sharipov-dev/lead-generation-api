@@ -28,6 +28,9 @@ export interface CandidateRecord {
   rejectReason: string | null;
   score: number | null;
   rank: number | null;
+  aiScore: number | null;
+  aiVerdict: string | null;
+  aiReasons: string[];
 }
 
 @Injectable()
@@ -64,6 +67,21 @@ export class SearchRunsRepository {
     await this.prisma.searchRun.update({
       where: { id },
       data: { progress: progress as unknown as Prisma.InputJsonValue, ...(costUsd !== undefined && { costUsd }) },
+    });
+  }
+
+  async recordAiUsage(id: string, usage: { model: string; inputTokens: number; outputTokens: number }, costUsd: number): Promise<void> {
+    await this.prisma.searchRun.update({
+      where: { id },
+      data: { aiModel: usage.model, aiInputTokens: usage.inputTokens, aiOutputTokens: usage.outputTokens, aiCostUsd: costUsd },
+    });
+  }
+
+  /** AI results the run saved for these places. */
+  aiResults(runId: string, placeIds: readonly string[]) {
+    return this.prisma.runCandidate.findMany({
+      where: { runId, placeId: { in: [...placeIds] } },
+      select: { placeId: true, rank: true, aiScore: true, aiVerdict: true, aiReasons: true },
     });
   }
 

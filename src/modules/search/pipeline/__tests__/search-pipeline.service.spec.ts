@@ -4,7 +4,7 @@ import type { RunProgress } from '../../repositories/search-runs.repository.js';
 import type { AiScore } from '../../scoring/lead-scorer.js';
 import { SearchPipelineService } from '../search-pipeline.service.js';
 
-type CandidateRow = { placeId: string; rejectReason: string | null };
+type CandidateRow = { placeId: string; rejectReason: string | null; aiScore: number | null; aiVerdict: string | null; aiReasons: string[] };
 
 const toronto = { lat: 43.65, lng: -79.38 };
 
@@ -48,6 +48,7 @@ function setup(opts: {
     setProgress: vi.fn(async (_id: string, _progress: RunProgress, _cost?: number) => undefined),
     finish: vi.fn(async () => undefined),
     saveCandidates: vi.fn(async (_runId: string, _records: CandidateRow[]) => undefined),
+    recordAiUsage: vi.fn(async (_id: string, _usage: unknown, _cost: number) => undefined),
   };
   const delivery = {
     deliver: vi.fn(async (_o: string, _r: string, groups: { primaryId: string }[], max: number) =>
@@ -64,7 +65,10 @@ function setup(opts: {
   const sites = new Map((opts.sites ?? []).map((s) => [s.domain, s]));
   const scorer = {
     isEnabled: () => opts.ai != null,
-    score: vi.fn(async () => opts.ai ?? new Map()),
+    score: vi.fn(async () => ({
+      scores: opts.ai ?? new Map<string, AiScore>(),
+      usage: opts.ai ? { model: 'gemini-3.5-flash-lite', inputTokens: 1_000_000, outputTokens: 100_000 } : null,
+    })),
   };
   const service = new SearchPipelineService(
     runs as never,
@@ -141,6 +145,19 @@ describe('SearchPipelineService', () => {
     expect(deliveredIds(delivery)).toEqual(['p001', 'p003']);
     const records = runs.saveCandidates.mock.calls[0][1];
     expect(records.find((r) => r.placeId === 'p002')?.rejectReason).toBe('ai_no_fit');
+    expect(records.find((r) => r.placeId === 'p001')).toMatchObject({ aiScore: 95, aiVerdict: 'fit' });
+  });
+
+  it('records the AI model, tokens and estimated cost', async () => {
+    const ai = new Map<string, AiScore>([['p001', { score: 80, verdict: 'fit', reasons: ['r'] }]]);
+    const { service, runs } = setup({ places: [place('p001')], requested: 1, ai });
+    await service.execute('r1');
+    // 1M input × $0.30 + 100k output × $2.50 / 1M
+    expect(runs.recordAiUsage).toHaveBeenCalledWith(
+      'r1',
+      { model: 'gemini-3.5-flash-lite', inputTokens: 1_000_000, outputTokens: 100_000 },
+      expect.closeTo(0.55, 6),
+    );
   });
 
   it('fails the run without throwing when onboarding is not finished', async () => {
