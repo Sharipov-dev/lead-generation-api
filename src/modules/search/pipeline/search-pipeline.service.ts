@@ -37,6 +37,8 @@ export const PIPELINE = {
   aiScoringFactor: 2,
   /** weight of the AI score (0..1) against the code score in the final rank */
   aiWeight: 0.6,
+  /** how often coverage progress is written while a niche is being swept, ms */
+  progressSaveMs: 2000,
 } as const;
 
 /** The run could not start for a reason the user can fix. */
@@ -78,6 +80,23 @@ export class SearchPipelineService {
     const placesConfig = this.config.get('places', { infer: true });
     const budget = new PlacesBudget(placesConfig.paidEnabled, placesConfig.maxUsdPerRun);
     const save = () => this.runs.setProgress(runId, progress, budget.spentUsd);
+    // coverage of a big area takes minutes: write its progress as it goes,
+    // at most every progressSaveMs and never two writes at once
+    let lastSave = Date.now();
+    let saving: Promise<void> | null = null;
+    const saveSoon = () => {
+      if (saving || Date.now() - lastSave < PIPELINE.progressSaveMs) return;
+      lastSave = Date.now();
+      saving = save()
+        .catch((error: unknown) => this.logger.warn(`Run ${runId}: progress not saved: ${(error as Error).message}`))
+        .finally(() => {
+          saving = null;
+        });
+    };
+    const flush = async () => {
+      await saving;
+      await save();
+    };
 
     try {
       const inputs = await this.inputs.load(run.ownerId);
@@ -90,6 +109,7 @@ export class SearchPipelineService {
       progress.unknownAreas = areas.unknown.map((a) => `${a.city}, ${a.region}`);
       if (niches.queryKeys.size === 0) throw new RunInputError('None of the chosen industries can be searched on Google Maps');
       if (areas.areas.length === 0) throw new RunInputError('None of the chosen areas is known');
+      await save();
 
       // 1. coverage: every place id of every niche in every area (free)
       const pool = new Set<string>();
@@ -101,6 +121,7 @@ export class SearchPipelineService {
             progress.cellsSwept = base.cellsSwept + p.cellsSwept;
             progress.freeRequests = base.freeRequests + p.requests;
             progress.placesFound = pool.size + p.placesFound;
+            saveSoon();
           });
           result.placeIds.forEach((id) => pool.add(id));
           base = {
@@ -109,7 +130,7 @@ export class SearchPipelineService {
             freeRequests: base.freeRequests + result.requests,
           };
           progress.placesFound = pool.size;
-          await save();
+          await flush();
         }
       }
       const poolIds = [...pool];

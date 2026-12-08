@@ -2,7 +2,7 @@ import type { Place, SearchRun, SiteAnalysis } from '../../../../generated/prism
 import { PaidCallsDisabledError } from '../../../places/api/places-budget.js';
 import type { RunProgress } from '../../repositories/search-runs.repository.js';
 import type { AiScore } from '../../scoring/lead-scorer.js';
-import { SearchPipelineService } from '../search-pipeline.service.js';
+import { PIPELINE, SearchPipelineService } from '../search-pipeline.service.js';
 
 type CandidateRow = { placeId: string; rejectReason: string | null; aiScore: number | null; aiVerdict: string | null; aiReasons: string[] };
 
@@ -39,13 +39,18 @@ function setup(opts: {
   stoppedBy?: 'paid_disabled' | 'budget' | null;
   ai?: Map<string, AiScore> | null;
   inputs?: unknown;
+  collect?: (queryKey: string, area: unknown, owner: string, onProgress?: (p: object) => void) => Promise<unknown>;
 }) {
   const run = { id: 'r1', ownerId: 'u1', status: 'queued', requested: opts.requested ?? 2 } as SearchRun;
   const db = new Map(opts.places.map((p) => [p.id, p]));
+  /** copies of the progress as each write saw it (the pipeline mutates one object) */
+  const saved: RunProgress[] = [];
   const runs = {
     findById: vi.fn(async () => run),
     start: vi.fn(async () => undefined),
-    setProgress: vi.fn(async (_id: string, _progress: RunProgress, _cost?: number) => undefined),
+    setProgress: vi.fn(async (_id: string, progress: RunProgress, _cost?: number) => {
+      saved.push(structuredClone(progress));
+    }),
     finish: vi.fn(async () => undefined),
     saveCandidates: vi.fn(async (_runId: string, _records: CandidateRow[]) => undefined),
     recordAiUsage: vi.fn(async (_id: string, _usage: unknown, _cost: number) => undefined),
@@ -73,7 +78,12 @@ function setup(opts: {
   const service = new SearchPipelineService(
     runs as never,
     { load: vi.fn(async () => opts.inputs !== undefined ? opts.inputs : { profile, seenPlaceIds: new Set(), seenPlaces: [] }) } as never,
-    { collect: vi.fn(async () => ({ placeIds: new Set(db.keys()), cellsVisited: 1, cellsSwept: 1, requests: 1, placesFound: db.size })) } as never,
+    {
+      collect: vi.fn(
+        opts.collect ??
+          (async () => ({ placeIds: new Set(db.keys()), cellsVisited: 1, cellsSwept: 1, requests: 1, placesFound: db.size })),
+      ),
+    } as never,
     enrichment as never,
     {
       findByIds: vi.fn(async (ids: string[]) => ids.map((id) => db.get(id)).filter(Boolean)),
@@ -87,7 +97,7 @@ function setup(opts: {
     scorer as never,
     { get: () => ({ paidEnabled: false, maxUsdPerRun: 1 }) } as never,
   );
-  return { service, runs, delivery, enrichment, scorer };
+  return { service, runs, delivery, enrichment, scorer, saved };
 }
 
 const deliveredIds = (delivery: { deliver: ReturnType<typeof vi.fn> }) =>
@@ -104,6 +114,35 @@ describe('SearchPipelineService', () => {
     expect(runs.finish).toHaveBeenCalledWith('r1', 'done');
     const records = runs.saveCandidates.mock.calls[0][1];
     expect(records.find((r) => r.placeId === 'p003')?.rejectReason).toBe('outside_area');
+  });
+
+  it('writes coverage progress while a niche is still being swept', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const ids = new Set(['p001']);
+      let seen: RunProgress[] = [];
+      const { service, saved } = setup({
+        places: [place('p001')],
+        collect: async (_q, _a, _o, onProgress) => {
+          const step = (n: number) => ({ placeIds: ids, cellsVisited: n, cellsSwept: n, requests: n * 2, placesFound: n });
+          onProgress?.(step(1)); // too soon after the last write: skipped
+          vi.advanceTimersByTime(PIPELINE.progressSaveMs);
+          onProgress?.(step(2)); // written
+          onProgress?.(step(3)); // a write is in flight: skipped
+          await Promise.resolve();
+          if (seen.length === 0) seen = [...saved]; // first niche only
+          return step(4);
+        },
+      });
+      await service.execute('r1');
+
+      // first niche: the start of coverage, then one write during the sweep
+      expect(seen).toHaveLength(2);
+      expect(seen[0]).toMatchObject({ stage: 'coverage' });
+      expect(seen[1]).toMatchObject({ stage: 'coverage', cellsVisited: 2, freeRequests: 4 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('finishes as exhausted when fewer businesses pass than requested', async () => {
