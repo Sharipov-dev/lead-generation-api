@@ -29,7 +29,7 @@ function fakeHttp(routes: Record<string, Route>) {
       ...(route ?? { status: 404 }),
     };
   });
-  const http: HttpGetter = { get };
+  const http = { get } as unknown as HttpGetter;
   return { http, get, fetcher: new SiteFetcher(http) };
 }
 

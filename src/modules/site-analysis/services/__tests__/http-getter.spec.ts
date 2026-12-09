@@ -29,6 +29,16 @@ describe('HttpGetter', () => {
       lastUserAgent = req.headers['user-agent'];
       if (req.url === '/old') {
         res.writeHead(301, { location: '/new' }).end();
+      } else if (req.url === '/to-metadata') {
+        res
+          .writeHead(302, {
+            location: 'http://169.254.169.254/latest/meta-data/',
+          })
+          .end();
+      } else if (req.url === '/to-private') {
+        res.writeHead(302, { location: 'http://10.0.0.5/admin' }).end();
+      } else if (req.url === '/loop') {
+        res.writeHead(302, { location: '/loop' }).end();
       } else if (req.url === '/new') {
         res
           .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
@@ -56,8 +66,16 @@ describe('HttpGetter', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  const http = new HttpGetter();
+  /** The test server is on localhost, which the real getter refuses. */
+  class LocalGetter extends HttpGetter {
+    protected override allowsAddress(address: string): boolean {
+      return address === '127.0.0.1' || super.allowsAddress(address);
+    }
+  }
+  const http = new LocalGetter();
   const options = { timeoutMs: 2_000, maxBytes: 10_000 };
+
+  afterAll(() => http.onModuleDestroy());
 
   it('follows redirects, reports the final URL and sends our User-Agent', async () => {
     const res = await http.get(`${base}/old`, options);
@@ -85,5 +103,48 @@ describe('HttpGetter', () => {
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(HttpGetError);
     expect((error as HttpGetError).reason).toBe('timeout');
+  });
+
+  it('stops after too many redirects', async () => {
+    const error = await http
+      .get(`${base}/loop`, options)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HttpGetError);
+    expect((error as HttpGetError).message).toBe('Too many redirects');
+  });
+
+  describe('non-public addresses', () => {
+    const reasonOf = async (getter: HttpGetter, url: string) => {
+      const error = await getter.get(url, options).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(HttpGetError);
+      return (error as HttpGetError).reason;
+    };
+
+    it('refuses a literal private or local address', async () => {
+      const real = new HttpGetter();
+      expect(await reasonOf(real, `${base}/new`)).toBe('non_public');
+      expect(
+        await reasonOf(real, 'http://169.254.169.254/latest/meta-data/'),
+      ).toBe('non_public');
+      expect(await reasonOf(real, 'http://[::1]/')).toBe('non_public');
+      await real.onModuleDestroy();
+    });
+
+    it('refuses a host name that resolves to a local address', async () => {
+      const real = new HttpGetter();
+      expect(
+        await reasonOf(real, `http://localhost:${new URL(base).port}/new`),
+      ).toBe('non_public');
+      await real.onModuleDestroy();
+    });
+
+    it('refuses a redirect to a private address', async () => {
+      expect(await reasonOf(http, `${base}/to-metadata`)).toBe('non_public');
+      expect(await reasonOf(http, `${base}/to-private`)).toBe('non_public');
+    });
+
+    it('refuses other schemes', async () => {
+      expect(await reasonOf(http, 'file:///etc/passwd')).toBe('non_public');
+    });
   });
 });
