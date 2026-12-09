@@ -1,10 +1,8 @@
-import { SkipListParserService } from '../skip-list-parser.service.js';
+import { parseSkipList } from '../skip-list-parser.js';
 
-describe('SkipListParserService', () => {
-  const parser = new SkipListParserService();
-
+describe('parseSkipList', () => {
   it('detects names, domains and Google Maps links, skipping blank lines', () => {
-    const items = parser.parse(
+    const items = parseSkipList(
       [
         'Joe’s Plumbing',
         '',
@@ -24,7 +22,7 @@ describe('SkipListParserService', () => {
   });
 
   it('takes the first CSV column and handles CRLF', () => {
-    expect(parser.parse('acme.io,Acme Inc,Toronto\r\nBob Bakery,ON')).toEqual([
+    expect(parseSkipList('acme.io,Acme Inc,Toronto\r\nBob Bakery,ON')).toEqual([
       { domain: 'acme.io' },
       { name: 'Bob Bakery' },
     ]);

@@ -32,7 +32,13 @@ export class SearchCellsQueries {
    * Takes the cell for sweeping until `leaseUntil`. Succeeds if nobody holds a
    * live lease on it (or we already do); creates the row if it doesn't exist.
    */
-  async claim(queryKey: string, quadkey: string, owner: string, now: Date, leaseUntil: Date): Promise<boolean> {
+  async claim(
+    queryKey: string,
+    quadkey: string,
+    owner: string,
+    now: Date,
+    leaseUntil: Date,
+  ): Promise<boolean> {
     const rows = await this.prisma.$queryRaw<{ ok: number }[]>`
       INSERT INTO search_cells (query_key, quadkey, status, place_count, swept_at, lease_until, lease_owner)
       VALUES (${queryKey}, ${quadkey}, 'complete', 0, ${NEVER_SWEPT}, ${leaseUntil}, ${owner})
@@ -76,7 +82,11 @@ export class SearchCellsQueries {
     ]);
   }
 
-  async release(queryKey: string, quadkey: string, owner: string): Promise<void> {
+  async release(
+    queryKey: string,
+    quadkey: string,
+    owner: string,
+  ): Promise<void> {
     await this.prisma.$executeRaw`
       UPDATE search_cells SET lease_until = NULL, lease_owner = NULL
       WHERE query_key = ${queryKey} AND quadkey = ${quadkey} AND lease_owner = ${owner}

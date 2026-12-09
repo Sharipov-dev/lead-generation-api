@@ -14,7 +14,7 @@ export interface ScoringConfig {
   retryDelayMs: number;
 }
 
-export const SCORING_DEFAULTS = { timeoutMs: 60_000, retryDelayMs: 500 };
+const SCORING_DEFAULTS = { timeoutMs: 60_000, retryDelayMs: 500 };
 
 /**
  * Reads SCORING_SERVICE_URL / SCORING_SERVICE_SECRET. Without a URL scoring is

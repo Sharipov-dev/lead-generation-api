@@ -1,7 +1,6 @@
 import { Test } from '@nestjs/testing';
 import type { AuthUser } from '../../../../common/types/auth-user.js';
 import { LeadsRepository } from '../../repositories/leads.repository.js';
-import { LeadNormalizerService } from '../../services/lead-normalizer.service.js';
 import { CreateLeadUseCase } from '../create-lead.use-case.js';
 
 describe('CreateLeadUseCase', () => {
@@ -17,15 +16,10 @@ describe('CreateLeadUseCase', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    leads.create.mockImplementation(async (data) => ({
-      id: 'lead-1',
-      ...data,
-    }));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         CreateLeadUseCase,
-        LeadNormalizerService,
         { provide: LeadsRepository, useValue: leads },
       ],
     }).compile();
@@ -34,18 +28,17 @@ describe('CreateLeadUseCase', () => {
   });
 
   it('normalizes contacts and assigns the current user as owner', async () => {
-    const lead = await useCase.execute(authUser, {
+    await useCase.execute(authUser, {
       name: 'John Doe',
       email: '  John.Doe@Example.COM ',
-      phone: '+7 (999) 123-45-67',
+      phone: '+1 (416) 555-0123',
     });
 
     expect(leads.create).toHaveBeenCalledWith({
       name: 'John Doe',
       email: 'john.doe@example.com',
-      phone: '+79991234567',
+      phone: '4165550123',
       ownerId: authUser.id,
     });
-    expect(lead.ownerId).toBe(authUser.id);
   });
 });

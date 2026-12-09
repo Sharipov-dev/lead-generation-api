@@ -1,8 +1,19 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
-import { uuidParamSchema } from '../../../common/schemas/id-param.schema.js';
+import { uuidParamSchema } from '../../../common/dto/uuid-param.dto.js';
 import type { AuthUser } from '../../../common/types/auth-user.js';
-import { startSearchRunSchema, type StartSearchRunDto } from '../dto/start-search-run.dto.js';
+import {
+  startSearchRunSchema,
+  type StartSearchRunDto,
+} from '../dto/start-search-run.dto.js';
 import { GetQuotaUseCase } from '../use-cases/get-quota.use-case.js';
 import { GetSearchRunUseCase } from '../use-cases/get-search-run.use-case.js';
 import { ListRunPlacesUseCase } from '../use-cases/list-run-places.use-case.js';
@@ -21,7 +32,10 @@ export class SearchRunsController {
 
   @Post()
   @HttpCode(HttpStatus.ACCEPTED)
-  start(@CurrentUser() user: AuthUser, @Body({ schema: startSearchRunSchema }) dto: StartSearchRunDto) {
+  start(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: startSearchRunSchema }) dto: StartSearchRunDto,
+  ) {
     return this.startRun.execute(user, dto);
   }
 
@@ -36,12 +50,18 @@ export class SearchRunsController {
   }
 
   @Get(':id')
-  get(@CurrentUser() user: AuthUser, @Param('id', { schema: uuidParamSchema }) id: string) {
+  get(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: uuidParamSchema }) id: string,
+  ) {
     return this.getRun.execute(user, id);
   }
 
   @Get(':id/places')
-  places(@CurrentUser() user: AuthUser, @Param('id', { schema: uuidParamSchema }) id: string) {
+  places(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: uuidParamSchema }) id: string,
+  ) {
     return this.listPlaces.execute(user, id);
   }
 }

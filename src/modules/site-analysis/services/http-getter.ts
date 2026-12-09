@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { USER_AGENT } from '../site-analysis.constants.js';
 
-/** DI token of the {@link HttpGetter} used by `SiteFetcher`. */
-export const HTTP_GETTER = Symbol('HTTP_GETTER');
-
 export interface HttpGetOptions {
   timeoutMs: number;
   maxBytes: number;
@@ -39,12 +36,8 @@ export class HttpGetError extends Error {
  * {@link HttpGetError} when there is no HTTP response (DNS, TLS, timeout…).
  * Swapped for a fake in tests.
  */
-export interface HttpGetter {
-  get(url: string, options: HttpGetOptions): Promise<HttpGetResponse>;
-}
-
 @Injectable()
-export class FetchHttpGetter implements HttpGetter {
+export class HttpGetter {
   async get(url: string, options: HttpGetOptions): Promise<HttpGetResponse> {
     try {
       const res = await fetch(url, {
@@ -130,11 +123,7 @@ const CONNECTION_CODES = new Set([
 export function toHttpGetError(error: unknown): HttpGetError {
   if (error instanceof HttpGetError) return error;
   const err = error as { name?: string; message?: string; cause?: unknown };
-  const cause = (err.cause ?? {}) as {
-    code?: string;
-    message?: string;
-    name?: string;
-  };
+  const cause = (err.cause ?? {}) as { code?: string; message?: string };
   const message = cause.message ?? err.message ?? String(error);
   const code = cause.code ?? '';
 

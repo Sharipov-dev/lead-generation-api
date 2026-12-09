@@ -62,7 +62,15 @@ export function applyApiDocs(list: ControllerDocs[]): void {
 }
 
 function routeDocDecorator(doc: RouteDoc) {
-  const { summary, description, ok, created, accepted, noContent, errors = {} } = doc;
+  const {
+    summary,
+    description,
+    ok,
+    created,
+    accepted,
+    noContent,
+    errors = {},
+  } = doc;
   return applyDecorators(
     ApiOperation({ summary, description }),
     ...(ok
@@ -78,7 +86,13 @@ function routeDocDecorator(doc: RouteDoc) {
         ]
       : []),
     ...(accepted
-      ? [ApiResponse({ status: 202, description: 'Accepted', standardSchema: accepted })]
+      ? [
+          ApiResponse({
+            status: 202,
+            description: 'Accepted',
+            standardSchema: accepted,
+          }),
+        ]
       : []),
     ...(noContent
       ? [ApiResponse({ status: 204, description: 'No content' })]

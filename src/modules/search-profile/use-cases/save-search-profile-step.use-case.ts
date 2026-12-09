@@ -20,49 +20,49 @@ export class SaveSearchProfileStepUseCase {
 
   async execute(authUser: AuthUser, dto: SaveStepDto): Promise<SearchProfile> {
     await this.profiles.ensure(authUser.id);
-    return this.profiles.saveStep(authUser.id, dto.step, this.toPatch(dto));
+    return this.profiles.saveStep(authUser.id, dto.step, toPatch(dto));
   }
+}
 
-  /** Maps a step payload to the columns of that screen. */
-  toPatch(dto: SaveStepDto): Prisma.SearchProfileUpdateInput {
-    switch (dto.step) {
-      case 1:
-        return {
-          website: text(dto.data.website),
-          filledFromSite: dto.data.filledFromSite,
-          services: dto.data.services,
-          otherService: dto.data.services.includes('other')
-            ? text(dto.data.otherService)
-            : null,
-          offer: text(dto.data.offer),
-          price: dto.data.price ?? null,
-        };
-      case 2:
-        return {
-          industries: dto.data.industries,
-          // the form always sends 3 inputs; keep only filled ones
-          pastClients: dto.data.pastClients.filter(Boolean),
-          avoid: dto.data.avoid,
-        };
-      case 3:
-        return {
-          areas: dto.data.areas,
-          languages: dto.data.languages,
-          languageOther: dto.data.languages.includes('Other')
-            ? text(dto.data.languageOther)
-            : null,
-        };
-      case 4:
-        return { signals: dto.data.signals };
-      case 5:
-        return {
-          popularity: dto.data.popularity,
-          noChains: dto.data.noChains,
-        };
-      case 6:
-        return { channels: dto.data.channels };
-      case 7:
-        return { skipListFile: text(dto.data.skipListFile) };
-    }
+/** Maps a step payload to the columns of that screen. */
+export function toPatch(dto: SaveStepDto): Prisma.SearchProfileUpdateInput {
+  switch (dto.step) {
+    case 1:
+      return {
+        website: text(dto.data.website),
+        filledFromSite: dto.data.filledFromSite,
+        services: dto.data.services,
+        otherService: dto.data.services.includes('other')
+          ? text(dto.data.otherService)
+          : null,
+        offer: text(dto.data.offer),
+        price: dto.data.price ?? null,
+      };
+    case 2:
+      return {
+        industries: dto.data.industries,
+        // the form always sends 3 inputs; keep only filled ones
+        pastClients: dto.data.pastClients.filter(Boolean),
+        avoid: dto.data.avoid,
+      };
+    case 3:
+      return {
+        areas: dto.data.areas,
+        languages: dto.data.languages,
+        languageOther: dto.data.languages.includes('Other')
+          ? text(dto.data.languageOther)
+          : null,
+      };
+    case 4:
+      return { signals: dto.data.signals };
+    case 5:
+      return {
+        popularity: dto.data.popularity,
+        noChains: dto.data.noChains,
+      };
+    case 6:
+      return { channels: dto.data.channels };
+    case 7:
+      return { skipListFile: text(dto.data.skipListFile) };
   }
 }

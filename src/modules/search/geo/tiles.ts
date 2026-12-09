@@ -5,13 +5,12 @@
  * by every other area that covers it.
  */
 
+import type { Rect } from '../../places/api/places.types.js';
+
 export interface LatLng {
   lat: number;
   lng: number;
 }
-
-/** [lowLat, lowLng, highLat, highLng] */
-export type Rect = [number, number, number, number];
 
 export interface Circle {
   center: LatLng;
@@ -29,7 +28,10 @@ function tileXY(point: LatLng, zoom: number): { x: number; y: number } {
   const y = Math.floor(
     ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n,
   );
-  return { x: Math.min(n - 1, Math.max(0, x)), y: Math.min(n - 1, Math.max(0, y)) };
+  return {
+    x: Math.min(n - 1, Math.max(0, x)),
+    y: Math.min(n - 1, Math.max(0, y)),
+  };
 }
 
 function tileLat(y: number, zoom: number): number {
@@ -53,14 +55,19 @@ export function quadkeyOf(x: number, y: number, zoom: number): string {
   return key;
 }
 
-export function parseQuadkey(quadkey: string): { x: number; y: number; zoom: number } {
+export function parseQuadkey(quadkey: string): {
+  x: number;
+  y: number;
+  zoom: number;
+} {
   let x = 0;
   let y = 0;
   const zoom = quadkey.length;
   for (let i = 0; i < zoom; i++) {
     const mask = 1 << (zoom - i - 1);
     const digit = quadkey.charCodeAt(i) - 48;
-    if (digit < 0 || digit > 3) throw new RangeError(`Invalid quadkey "${quadkey}"`);
+    if (digit < 0 || digit > 3)
+      throw new RangeError(`Invalid quadkey "${quadkey}"`);
     if (digit & 1) x |= mask;
     if (digit & 2) y |= mask;
   }
@@ -69,10 +76,17 @@ export function parseQuadkey(quadkey: string): { x: number; y: number; zoom: num
 
 export function tileRect(quadkey: string): Rect {
   const { x, y, zoom } = parseQuadkey(quadkey);
-  return [tileLat(y + 1, zoom), tileLng(x, zoom), tileLat(y, zoom), tileLng(x + 1, zoom)];
+  return [
+    tileLat(y + 1, zoom),
+    tileLng(x, zoom),
+    tileLat(y, zoom),
+    tileLng(x + 1, zoom),
+  ];
 }
 
-export function childQuadkeys(quadkey: string): [string, string, string, string] {
+export function childQuadkeys(
+  quadkey: string,
+): [string, string, string, string] {
   return [`${quadkey}0`, `${quadkey}1`, `${quadkey}2`, `${quadkey}3`];
 }
 
@@ -117,9 +131,16 @@ export function rectIntersectsCircle(rect: Rect, circle: Circle): boolean {
 /** Tiles of one zoom level that overlap the circle. */
 export function tilesCoveringCircle(circle: Circle, zoom: number): string[] {
   const dLat = (circle.radiusM / EARTH_RADIUS_M) * (180 / Math.PI);
-  const dLng = dLat / Math.max(0.01, Math.cos((circle.center.lat * Math.PI) / 180));
-  const nw = tileXY({ lat: circle.center.lat + dLat, lng: circle.center.lng - dLng }, zoom);
-  const se = tileXY({ lat: circle.center.lat - dLat, lng: circle.center.lng + dLng }, zoom);
+  const dLng =
+    dLat / Math.max(0.01, Math.cos((circle.center.lat * Math.PI) / 180));
+  const nw = tileXY(
+    { lat: circle.center.lat + dLat, lng: circle.center.lng - dLng },
+    zoom,
+  );
+  const se = tileXY(
+    { lat: circle.center.lat - dLat, lng: circle.center.lng + dLng },
+    zoom,
+  );
   const keys: string[] = [];
   for (let x = nw.x; x <= se.x; x++) {
     for (let y = nw.y; y <= se.y; y++) {

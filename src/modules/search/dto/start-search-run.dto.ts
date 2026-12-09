@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const MAX_PLACES_PER_RUN = 100;
+const MAX_PLACES_PER_RUN = 100;
 
 export const startSearchRunSchema = z
   .object({

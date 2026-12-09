@@ -1,19 +1,38 @@
-import { BadRequestException, ConflictException, HttpException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+} from '@nestjs/common';
 import { StartSearchRunUseCase } from '../start-search-run.use-case.js';
 
 const user = { id: 'u1' } as never;
 
-function setup(opts: { completed?: boolean; active?: boolean; remaining?: number } = {}) {
+function setup(
+  opts: { completed?: boolean; active?: boolean; remaining?: number } = {},
+) {
   const runs = {
     findActive: vi.fn(async () => (opts.active ? { id: 'old' } : null)),
-    create: vi.fn(async (ownerId: string, requested: number) => ({ id: 'r1', ownerId, requested })),
+    create: vi.fn(async (ownerId: string, requested: number) => ({
+      id: 'r1',
+      ownerId,
+      requested,
+    })),
   };
   const inputs = {
-    load: vi.fn(async () => ({ profile: { completedAt: opts.completed === false ? null : new Date() } })),
+    load: vi.fn(async () => ({
+      profile: { completedAt: opts.completed === false ? null : new Date() },
+    })),
   };
-  const delivery = { quota: vi.fn(async () => ({ remaining: opts.remaining ?? 100 })) };
+  const delivery = {
+    quota: vi.fn(async () => ({ remaining: opts.remaining ?? 100 })),
+  };
   const queue = { add: vi.fn() };
-  const useCase = new StartSearchRunUseCase(runs as never, inputs as never, delivery as never, queue as never);
+  const useCase = new StartSearchRunUseCase(
+    runs as never,
+    inputs as never,
+    delivery as never,
+    queue as never,
+  );
   return { useCase, runs, queue };
 }
 
@@ -22,7 +41,11 @@ describe('StartSearchRunUseCase', () => {
     const { useCase, runs, queue } = setup();
     await useCase.execute(user, { count: 30 });
     expect(runs.create).toHaveBeenCalledWith('u1', 30);
-    expect(queue.add).toHaveBeenCalledWith('run', { runId: 'r1' }, expect.objectContaining({ jobId: 'r1' }));
+    expect(queue.add).toHaveBeenCalledWith(
+      'run',
+      { runId: 'r1' },
+      expect.objectContaining({ jobId: 'r1' }),
+    );
   });
 
   it('defaults to 20 and caps the count at the quota left', async () => {
@@ -35,9 +58,15 @@ describe('StartSearchRunUseCase', () => {
   });
 
   it('rejects an unfinished onboarding, a running search and a used-up quota', async () => {
-    await expect(setup({ completed: false }).useCase.execute(user, {})).rejects.toBeInstanceOf(BadRequestException);
-    await expect(setup({ active: true }).useCase.execute(user, {})).rejects.toBeInstanceOf(ConflictException);
-    const err = await setup({ remaining: 0 }).useCase.execute(user, {}).catch((e: unknown) => e);
+    await expect(
+      setup({ completed: false }).useCase.execute(user, {}),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      setup({ active: true }).useCase.execute(user, {}),
+    ).rejects.toBeInstanceOf(ConflictException);
+    const err = await setup({ remaining: 0 })
+      .useCase.execute(user, {})
+      .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(HttpException);
     expect((err as HttpException).getStatus()).toBe(402);
   });

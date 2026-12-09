@@ -38,11 +38,10 @@ export class SearchProfilesRepository {
     const next = Math.min(step + 1, ONBOARDING_STEPS);
 
     const [, profile] = await this.prisma.$transaction([
-      this.prisma.$executeRaw`
-        UPDATE search_profiles
-        SET current_step = GREATEST(current_step, ${next})
-        WHERE user_id = ${userId}::uuid
-      `,
+      this.prisma.searchProfile.updateMany({
+        where: { userId, currentStep: { lt: next } },
+        data: { currentStep: next },
+      }),
       this.prisma.searchProfile.update({ where: { userId }, data }),
     ]);
     return profile;

@@ -11,7 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
-import { uuidParamSchema } from '../../../common/schemas/id-param.schema.js';
+import { uuidParamSchema } from '../../../common/dto/uuid-param.dto.js';
 import type { AuthUser } from '../../../common/types/auth-user.js';
 import {
   createLeadSchema,

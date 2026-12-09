@@ -1,3 +1,11 @@
+import { normalizePhone } from '../../../common/utils/contacts.js';
+import {
+  isNonSiteHost,
+  isSharedSiteHost,
+  parseWebsite,
+  registrableDomain,
+} from '../../../common/utils/domains.js';
+
 /**
  * Merges Google Places listings that are really one business.
  *
@@ -13,7 +21,7 @@
  * `findChains()` to detect it.
  */
 
-/** Minimal listing shape the grouping works on (see `toBusinessListing`). */
+/** Minimal listing shape the grouping works on. */
 export interface BusinessListing {
   id: string;
   name: string;
@@ -40,142 +48,20 @@ export interface Chain {
 /** A domain seen at this many distinct addresses or more is a chain. */
 export const CHAIN_MIN_LOCATIONS = 3;
 
-/**
- * Hosts that are not a business's own website: social networks, link pages,
- * directories and site builders whose subdomains belong to different owners.
- * A host matches an entry when it equals it or is a subdomain of it.
- */
-export const PLATFORM_HOSTS: readonly string[] = [
-  // social
-  'facebook.com',
-  'fb.com',
-  'fb.me',
-  'instagram.com',
-  'twitter.com',
-  'x.com',
-  'tiktok.com',
-  'linkedin.com',
-  'youtube.com',
-  'youtu.be',
-  'pinterest.com',
-  'wa.me',
-  'whatsapp.com',
-  // link pages
-  'linktr.ee',
-  'beacons.ai',
-  'carrd.co',
-  'bio.link',
-  // google (sites.google.com, business profiles, maps links)
-  'google.com',
-  'g.page',
-  'goo.gl',
-  'business.site',
-  // directories / review sites
-  'yelp.com',
-  'yelp.ca',
-  'yellowpages.ca',
-  'yellowpages.com',
-  'homestars.com',
-  'houzz.com',
-  'houzz.ca',
-  'bbb.org',
-  'ratemds.com',
-  // site builders / booking pages hosted on a shared domain
-  'wixsite.com',
-  'wix.com',
-  'squarespace.com',
-  'wordpress.com',
-  'blogspot.com',
-  'weebly.com',
-  'godaddysites.com',
-  'square.site',
-  'webflow.io',
-  'ueniweb.com',
-  'janeapp.com',
-  'vagaro.com',
-  'fresha.com',
-  'setmore.com',
-  'calendly.com',
-];
-
-/** Second-level labels under a two-letter TLD that are not registrable on their own (co.uk, on.ca). */
-const PUBLIC_SECOND_LEVEL = new Set([
-  'co',
-  'com',
-  'net',
-  'org',
-  'gov',
-  'edu',
-  'ac',
-  // Canadian provincial domains: foo.on.ca
-  'ab',
-  'bc',
-  'mb',
-  'nb',
-  'nl',
-  'ns',
-  'nt',
-  'nu',
-  'on',
-  'pe',
-  'qc',
-  'sk',
-  'yk',
-]);
-
 const PERSON_CREDENTIALS = /\b(?:dds|dmd|bds|rdh|frcd|frcdc|msd|phd)\b/i;
-
-// ---------------------------------------------------------------------------
-// Normalization
-
-/** Digits only; drops the North American country code 1. Too short → undefined. */
-export function normalizePhone(phone: string | undefined): string | undefined {
-  if (!phone) return undefined;
-  let digits = phone.replace(/\D/g, '');
-  if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
-  return digits.length >= 7 ? digits : undefined;
-}
-
-/** Lowercase hostname without `www.`, or undefined for an unparseable URL. */
-export function websiteHost(website: string | undefined): string | undefined {
-  const raw = website?.trim();
-  if (!raw) return undefined;
-  try {
-    const url = new URL(
-      /^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`,
-    );
-    const host = url.hostname
-      .toLowerCase()
-      .replace(/\.$/, '')
-      .replace(/^www\./, '');
-    return host.includes('.') ? host : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function isPlatformHost(host: string): boolean {
-  return PLATFORM_HOSTS.some((p) => host === p || host.endsWith(`.${p}`));
-}
 
 /**
  * Registrable domain of a business's own website (`https://www.Foo.com/x` →
- * `foo.com`, `a.foo.co.uk` → `foo.co.uk`). Social / platform hosts → undefined,
- * so they never link listings together.
+ * `foo.com`, `a.foo.co.uk` → `foo.co.uk`). Social profiles, directories,
+ * booking pages and shared site builders → undefined, so they never link
+ * listings together.
  */
 export function normalizeDomain(
   website: string | undefined,
 ): string | undefined {
-  const host = websiteHost(website);
-  if (!host || isPlatformHost(host) || /^[\d.]+$/.test(host)) return undefined;
-  const labels = host.split('.');
-  const tld = labels[labels.length - 1];
-  const sld = labels[labels.length - 2];
-  const take =
-    labels.length >= 3 && tld.length === 2 && PUBLIC_SECOND_LEVEL.has(sld)
-      ? 3
-      : 2;
-  return labels.slice(-take).join('.');
+  const host = website ? parseWebsite(website)?.host : undefined;
+  if (!host || isNonSiteHost(host) || isSharedSiteHost(host)) return undefined;
+  return registrableDomain(host);
 }
 
 const UNIT_ONLY = /^(?:suite|ste|unit|apt|#)\s*\S+$/i;
@@ -226,9 +112,6 @@ export function looksLikePerson(name: string): boolean {
   return PERSON_CREDENTIALS.test(n.replace(/\./g, ''));
 }
 
-// ---------------------------------------------------------------------------
-// Grouping
-
 class UnionFind {
   private readonly parent: number[];
 
@@ -256,7 +139,7 @@ class UnionFind {
 }
 
 /** Primary listing: not a person's name first, then most reviews, then input order. */
-export function pickPrimary(listings: BusinessListing[]): BusinessListing {
+function pickPrimary(listings: BusinessListing[]): BusinessListing {
   return listings
     .map((listing, index) => ({
       listing,

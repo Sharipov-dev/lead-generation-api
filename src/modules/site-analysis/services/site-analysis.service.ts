@@ -17,9 +17,9 @@ import { extractSiteSignals } from './site-signal-extractor.js';
  * Website analysis with a 30-day cache per domain.
  *
  * Social profiles, link-in-bio pages, Google pages and directories are not
- * the business's own site: they are never fetched nor stored, `analyze`
- * returns null and `analyzeMany` leaves them out of the map. Callers treat
- * that as "no own website".
+ * the business's own site: they are never fetched nor stored, and
+ * `analyzeMany` leaves them out of the map. Callers treat that as "no own
+ * website".
  */
 @Injectable()
 export class SiteAnalysisService {
@@ -31,27 +31,10 @@ export class SiteAnalysisService {
   ) {}
 
   /**
-   * Cache key of a website (`https://www.Foo.com/x` → `foo.com`), or null when
-   * it is not analysed (social / directory / invalid). Use it to look results
-   * up in the `analyzeMany` map.
-   */
-  domainOf(website: string): string | null {
-    return resolveSiteTarget(website)?.domain ?? null;
-  }
-
-  /** Cached row if analysed in the last 30 days, else fetches and stores a new one. */
-  async analyze(website: string): Promise<SiteAnalysis | null> {
-    const target = resolveSiteTarget(website);
-    if (!target) return null;
-    const cached = await this.repository.findByDomain(target.domain);
-    if (cached && isFresh(cached)) return cached;
-    return this.fetchAndStore(target);
-  }
-
-  /**
-   * `analyze` for many websites: one row per domain, at most `concurrency`
-   * sites downloaded at once. Keys are `domainOf(website)`; non-sites and
-   * sites whose analysis failed unexpectedly are missing from the map.
+   * One row per domain: the cached one if analysed in the last 30 days, else
+   * fetched and stored, at most `concurrency` sites downloaded at once. Keys
+   * are `siteDomain(website)`; non-sites and sites whose analysis failed
+   * unexpectedly are missing from the map.
    */
   async analyzeMany(
     websites: string[],

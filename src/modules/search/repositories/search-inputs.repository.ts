@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../database/prisma.service.js';
-import type { Exclusion, Place, SearchProfile } from '../../../generated/prisma/client.js';
+import type {
+  Exclusion,
+  Place,
+  SearchProfile,
+} from '../../../generated/prisma/client.js';
 
 /** Everything a run needs to know about the user. */
 export interface SearchInputs {
@@ -21,11 +25,16 @@ export class SearchInputsRepository {
       include: { exclusions: true },
     });
     if (!profile) return null;
-    const seen = await this.prisma.ownerPlace.findMany({ where: { ownerId }, include: { place: true } });
+    const seen = await this.prisma.ownerPlace.findMany({
+      where: { ownerId },
+      include: { place: true },
+    });
     return {
       profile,
       seenPlaceIds: new Set(seen.map((s) => s.placeId)),
-      seenPlaces: seen.map((s) => s.place).filter((p) => p.dataTier === 'enterprise'),
+      seenPlaces: seen
+        .map((s) => s.place)
+        .filter((p) => p.dataTier === 'enterprise'),
     };
   }
 }

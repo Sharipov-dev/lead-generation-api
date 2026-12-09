@@ -3,395 +3,285 @@ import type { IndustryEntry } from './catalog.types.js';
 
 export const INDUSTRIES: readonly IndustryEntry[] = [
   {
-    "label": "Renovation contractors",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "renovation contractor",
-      "home renovation company",
-      "kitchen renovation",
-      "bathroom renovation",
-      "basement renovation"
-    ]
-  },
-  {
-    "label": "General contractors",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "general contractor",
-      "construction company",
-      "commercial contractor"
-    ]
-  },
-  {
-    "label": "Property managers",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "property management company",
-      "property manager",
-      "condominium management"
-    ]
-  },
-  {
-    "label": "Interior designers",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "interior designer",
-      "interior design studio"
-    ]
-  },
-  {
-    "label": "Architects",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "architect",
-      "architecture firm"
-    ]
-  },
-  {
-    "label": "Kitchen & bath showrooms",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "kitchen showroom",
-      "bathroom showroom",
-      "kitchen cabinet store",
-      "bathroom fixtures showroom"
-    ]
-  },
-  {
-    "label": "Offices",
-    "status": "drop",
-    "placeTypes": [],
-    "textQueries": []
-  },
-  {
-    "label": "Retail stores",
-    "status": "active",
-    "placeTypes": [
-      "clothing_store",
-      "gift_shop",
-      "home_goods_store",
-      "shoe_store",
-      "jewelry_store"
+    label: 'Renovation contractors',
+    status: 'active',
+    placeTypes: [],
+    textQueries: [
+      'renovation contractor',
+      'home renovation company',
+      'kitchen renovation',
+      'bathroom renovation',
+      'basement renovation',
     ],
-    "textQueries": []
   },
   {
-    "label": "Real estate agencies",
-    "status": "merged",
-    "mergedInto": "Real estate",
-    "placeTypes": [
-      "real_estate_agency"
+    label: 'General contractors',
+    status: 'active',
+    placeTypes: [],
+    textQueries: [
+      'general contractor',
+      'construction company',
+      'commercial contractor',
     ],
-    "textQueries": []
   },
   {
-    "label": "Warehouses",
-    "status": "drop",
-    "placeTypes": [],
-    "textQueries": []
-  },
-  {
-    "label": "Schools",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "private school",
-      "independent school"
-    ]
-  },
-  {
-    "label": "Dentists",
-    "status": "active",
-    "placeTypes": [
-      "dentist",
-      "dental_clinic"
+    label: 'Property managers',
+    status: 'active',
+    placeTypes: [],
+    textQueries: [
+      'property management company',
+      'property manager',
+      'condominium management',
     ],
-    "textQueries": []
   },
   {
-    "label": "Orthodontists",
-    "status": "active",
-    "placeTypes": [
-      "dentist"
+    label: 'Interior designers',
+    status: 'active',
+    placeTypes: [],
+    textQueries: ['interior designer', 'interior design studio'],
+  },
+  {
+    label: 'Architects',
+    status: 'active',
+    placeTypes: [],
+    textQueries: ['architect', 'architecture firm'],
+  },
+  {
+    label: 'Kitchen & bath showrooms',
+    status: 'active',
+    placeTypes: [],
+    textQueries: [
+      'kitchen showroom',
+      'bathroom showroom',
+      'kitchen cabinet store',
+      'bathroom fixtures showroom',
     ],
-    "textQueries": [
-      "orthodontist"
-    ]
   },
   {
-    "label": "Restaurants",
-    "status": "active",
-    "placeTypes": [
-      "restaurant"
+    label: 'Offices',
+    status: 'drop',
+    placeTypes: [],
+    textQueries: [],
+  },
+  {
+    label: 'Retail stores',
+    status: 'active',
+    placeTypes: [
+      'clothing_store',
+      'gift_shop',
+      'home_goods_store',
+      'shoe_store',
+      'jewelry_store',
     ],
-    "textQueries": []
+    textQueries: [],
   },
   {
-    "label": "Cafés",
-    "status": "active",
-    "placeTypes": [
-      "cafe",
-      "coffee_shop"
+    label: 'Real estate agencies',
+    status: 'merged',
+    mergedInto: 'Real estate',
+    placeTypes: ['real_estate_agency'],
+    textQueries: [],
+  },
+  {
+    label: 'Warehouses',
+    status: 'drop',
+    placeTypes: [],
+    textQueries: [],
+  },
+  {
+    label: 'Schools',
+    status: 'active',
+    placeTypes: [],
+    textQueries: ['private school', 'independent school'],
+  },
+  {
+    label: 'Dentists',
+    status: 'active',
+    placeTypes: ['dentist', 'dental_clinic'],
+    textQueries: [],
+  },
+  {
+    label: 'Orthodontists',
+    status: 'active',
+    placeTypes: ['dentist'],
+    textQueries: ['orthodontist'],
+  },
+  {
+    label: 'Restaurants',
+    status: 'active',
+    placeTypes: ['restaurant'],
+    textQueries: [],
+  },
+  {
+    label: 'Cafés',
+    status: 'active',
+    placeTypes: ['cafe', 'coffee_shop'],
+    textQueries: [],
+  },
+  {
+    label: 'Bakeries',
+    status: 'active',
+    placeTypes: ['bakery', 'pastry_shop', 'cake_shop'],
+    textQueries: [],
+  },
+  {
+    label: 'Plumbers',
+    status: 'active',
+    placeTypes: ['plumber'],
+    textQueries: [],
+  },
+  {
+    label: 'Electricians',
+    status: 'active',
+    placeTypes: ['electrician'],
+    textQueries: [],
+  },
+  {
+    label: 'Roofers',
+    status: 'active',
+    placeTypes: ['roofing_contractor'],
+    textQueries: ['roof repair', 'roofing company'],
+  },
+  {
+    label: 'Landscaping',
+    status: 'active',
+    placeTypes: [],
+    textQueries: ['landscaping company', 'landscaper', 'lawn care service'],
+  },
+  {
+    label: 'Cleaning services',
+    status: 'active',
+    placeTypes: [],
+    textQueries: [
+      'commercial cleaning service',
+      'janitorial service',
+      'house cleaning service',
     ],
-    "textQueries": []
   },
   {
-    "label": "Bakeries",
-    "status": "active",
-    "placeTypes": [
-      "bakery",
-      "pastry_shop",
-      "cake_shop"
-    ],
-    "textQueries": []
+    label: 'Law firms',
+    status: 'active',
+    placeTypes: ['lawyer'],
+    textQueries: [],
   },
   {
-    "label": "Plumbers",
-    "status": "active",
-    "placeTypes": [
-      "plumber"
-    ],
-    "textQueries": []
+    label: 'Accountants',
+    status: 'active',
+    placeTypes: ['accounting'],
+    textQueries: [],
   },
   {
-    "label": "Electricians",
-    "status": "active",
-    "placeTypes": [
-      "electrician"
-    ],
-    "textQueries": []
+    label: 'Salons',
+    status: 'active',
+    placeTypes: ['hair_salon', 'beauty_salon', 'nail_salon', 'hair_care'],
+    textQueries: [],
   },
   {
-    "label": "Roofers",
-    "status": "active",
-    "placeTypes": [
-      "roofing_contractor"
-    ],
-    "textQueries": [
-      "roof repair",
-      "roofing company"
-    ]
+    label: 'Barbers',
+    status: 'active',
+    placeTypes: ['barber_shop'],
+    textQueries: [],
   },
   {
-    "label": "Landscaping",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "landscaping company",
-      "landscaper",
-      "lawn care service"
-    ]
+    label: 'Gyms',
+    status: 'active',
+    placeTypes: ['gym', 'fitness_center'],
+    textQueries: [],
   },
   {
-    "label": "Cleaning services",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "commercial cleaning service",
-      "janitorial service",
-      "house cleaning service"
-    ]
+    label: 'Yoga studios',
+    status: 'active',
+    placeTypes: ['yoga_studio'],
+    textQueries: [],
   },
   {
-    "label": "Law firms",
-    "status": "active",
-    "placeTypes": [
-      "lawyer"
-    ],
-    "textQueries": []
+    label: 'Physiotherapy',
+    status: 'active',
+    placeTypes: ['physiotherapist'],
+    textQueries: ['physiotherapy clinic'],
   },
   {
-    "label": "Accountants",
-    "status": "active",
-    "placeTypes": [
-      "accounting"
-    ],
-    "textQueries": []
+    label: 'Chiropractors',
+    status: 'active',
+    placeTypes: ['chiropractor'],
+    textQueries: [],
   },
   {
-    "label": "Salons",
-    "status": "active",
-    "placeTypes": [
-      "hair_salon",
-      "beauty_salon",
-      "nail_salon",
-      "hair_care"
-    ],
-    "textQueries": []
+    label: 'Veterinarians',
+    status: 'active',
+    placeTypes: ['veterinary_care'],
+    textQueries: [],
   },
   {
-    "label": "Barbers",
-    "status": "active",
-    "placeTypes": [
-      "barber_shop"
-    ],
-    "textQueries": []
+    label: 'Auto repair',
+    status: 'active',
+    placeTypes: ['car_repair'],
+    textQueries: [],
   },
   {
-    "label": "Gyms",
-    "status": "active",
-    "placeTypes": [
-      "gym",
-      "fitness_center"
-    ],
-    "textQueries": []
+    label: 'Car dealers',
+    status: 'active',
+    placeTypes: ['car_dealer'],
+    textQueries: [],
   },
   {
-    "label": "Yoga studios",
-    "status": "active",
-    "placeTypes": [
-      "yoga_studio"
-    ],
-    "textQueries": []
+    label: 'Real estate',
+    status: 'active',
+    placeTypes: ['real_estate_agency'],
+    textQueries: ['realtor', 'real estate agent'],
   },
   {
-    "label": "Physiotherapy",
-    "status": "active",
-    "placeTypes": [
-      "physiotherapist"
-    ],
-    "textQueries": [
-      "physiotherapy clinic"
-    ]
+    label: 'Hotels',
+    status: 'active',
+    placeTypes: ['hotel', 'motel', 'extended_stay_hotel', 'resort_hotel'],
+    textQueries: [],
   },
   {
-    "label": "Chiropractors",
-    "status": "active",
-    "placeTypes": [
-      "chiropractor"
-    ],
-    "textQueries": []
+    label: 'Florists',
+    status: 'active',
+    placeTypes: ['florist'],
+    textQueries: [],
   },
   {
-    "label": "Veterinarians",
-    "status": "active",
-    "placeTypes": [
-      "veterinary_care"
-    ],
-    "textQueries": []
+    label: 'Med spas',
+    status: 'active',
+    placeTypes: ['skin_care_clinic'],
+    textQueries: ['med spa', 'medical aesthetics clinic', 'laser skin clinic'],
   },
   {
-    "label": "Auto repair",
-    "status": "active",
-    "placeTypes": [
-      "car_repair"
-    ],
-    "textQueries": []
+    label: 'Boutiques',
+    status: 'active',
+    placeTypes: ['womens_clothing_store', 'clothing_store'],
+    textQueries: ['boutique', 'clothing boutique'],
   },
   {
-    "label": "Car dealers",
-    "status": "active",
-    "placeTypes": [
-      "car_dealer"
-    ],
-    "textQueries": []
+    label: 'Clinics',
+    status: 'active',
+    placeTypes: ['medical_clinic', 'medical_center'],
+    textQueries: [],
   },
   {
-    "label": "Real estate",
-    "status": "active",
-    "placeTypes": [
-      "real_estate_agency"
-    ],
-    "textQueries": [
-      "realtor",
-      "real estate agent"
-    ]
+    label: 'Daycares',
+    status: 'active',
+    placeTypes: ['child_care_agency', 'preschool'],
+    textQueries: ['daycare', 'child care centre'],
   },
   {
-    "label": "Hotels",
-    "status": "active",
-    "placeTypes": [
-      "hotel",
-      "motel",
-      "extended_stay_hotel",
-      "resort_hotel"
-    ],
-    "textQueries": []
+    label: 'Bars & nightclubs',
+    status: 'active',
+    placeTypes: ['bar', 'night_club', 'pub'],
+    textQueries: [],
   },
   {
-    "label": "Florists",
-    "status": "active",
-    "placeTypes": [
-      "florist"
-    ],
-    "textQueries": []
+    label: 'Pawn shops',
+    status: 'active',
+    placeTypes: [],
+    textQueries: ['pawn shop'],
   },
   {
-    "label": "Med spas",
-    "status": "active",
-    "placeTypes": [
-      "skin_care_clinic"
-    ],
-    "textQueries": [
-      "med spa",
-      "medical aesthetics clinic",
-      "laser skin clinic"
-    ]
+    label: 'Cannabis stores',
+    status: 'active',
+    placeTypes: [],
+    textQueries: ['cannabis store', 'cannabis dispensary'],
   },
-  {
-    "label": "Boutiques",
-    "status": "active",
-    "placeTypes": [
-      "womens_clothing_store",
-      "clothing_store"
-    ],
-    "textQueries": [
-      "boutique",
-      "clothing boutique"
-    ]
-  },
-  {
-    "label": "Clinics",
-    "status": "active",
-    "placeTypes": [
-      "medical_clinic",
-      "medical_center"
-    ],
-    "textQueries": []
-  },
-  {
-    "label": "Daycares",
-    "status": "active",
-    "placeTypes": [
-      "child_care_agency",
-      "preschool"
-    ],
-    "textQueries": [
-      "daycare",
-      "child care centre"
-    ]
-  },
-  {
-    "label": "Bars & nightclubs",
-    "status": "active",
-    "placeTypes": [
-      "bar",
-      "night_club",
-      "pub"
-    ],
-    "textQueries": []
-  },
-  {
-    "label": "Pawn shops",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "pawn shop"
-    ]
-  },
-  {
-    "label": "Cannabis stores",
-    "status": "active",
-    "placeTypes": [],
-    "textQueries": [
-      "cannabis store",
-      "cannabis dispensary"
-    ]
-  }
 ];

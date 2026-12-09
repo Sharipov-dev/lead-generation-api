@@ -24,11 +24,7 @@ const okFetch = (url: string): SiteFetchResult => ({
 });
 
 describe('SiteAnalysisService', () => {
-  const repository = {
-    findByDomain: vi.fn(),
-    findByDomains: vi.fn(),
-    upsert: vi.fn(),
-  };
+  const repository = { findByDomains: vi.fn(), upsert: vi.fn() };
   const fetcher = { fetchSite: vi.fn() };
   const service = new SiteAnalysisService(
     repository as unknown as SiteAnalysisRepository,
@@ -41,55 +37,12 @@ describe('SiteAnalysisService', () => {
     fetcher.fetchSite.mockImplementation(async (url: string) => okFetch(url));
   });
 
-  describe('analyze', () => {
-    it('returns a row analysed less than 30 days ago without fetching', async () => {
-      const cached = row('acme.com', 29 * DAY);
-      repository.findByDomain.mockResolvedValue(cached);
-
-      await expect(service.analyze('https://www.Acme.com/about')).resolves.toBe(
-        cached,
-      );
-      expect(repository.findByDomain).toHaveBeenCalledWith('acme.com');
-      expect(fetcher.fetchSite).not.toHaveBeenCalled();
-    });
-
-    it('re-fetches a row older than 30 days and upserts it', async () => {
-      repository.findByDomain.mockResolvedValue(
-        row('acme.com', SITE_ANALYSIS_TTL_MS + 1000),
-      );
-
-      const result = await service.analyze('acme.com');
-
-      expect(fetcher.fetchSite).toHaveBeenCalledWith('https://acme.com/');
-      expect(repository.upsert).toHaveBeenCalledTimes(1);
-      expect(result).toMatchObject({
-        domain: 'acme.com',
-        status: 'ok',
-        platform: 'wordpress',
-      });
-    });
-
-    it('fetches a domain never seen before', async () => {
-      repository.findByDomain.mockResolvedValue(null);
-      await service.analyze('http://acme.com');
-      expect(fetcher.fetchSite).toHaveBeenCalledWith('http://acme.com/');
-    });
-
-    it('returns null for social / directory "websites" without touching DB or network', async () => {
-      await expect(
-        service.analyze('https://facebook.com/acme'),
-      ).resolves.toBeNull();
-      expect(repository.findByDomain).not.toHaveBeenCalled();
-      expect(fetcher.fetchSite).not.toHaveBeenCalled();
-    });
-  });
-
   describe('analyzeMany', () => {
     it('one fetch per stale domain; fresh rows come from the cache; non-sites skipped', async () => {
-      const fresh = row('fresh.com', DAY);
+      const fresh = row('fresh.com', 29 * DAY);
       repository.findByDomains.mockResolvedValue([
         fresh,
-        row('stale.com', 31 * DAY),
+        row('stale.com', SITE_ANALYSIS_TTL_MS + 1000),
       ]);
 
       const result = await service.analyzeMany([
@@ -115,9 +68,12 @@ describe('SiteAnalysisService', () => {
         'stale.com',
       ]);
       expect(result.get('fresh.com')).toBe(fresh);
-      expect(service.domainOf('http://www.stale.com/contact')).toBe(
-        'stale.com',
-      );
+      expect(repository.upsert).toHaveBeenCalledTimes(2);
+      expect(result.get('stale.com')).toMatchObject({
+        domain: 'stale.com',
+        status: 'ok',
+        platform: 'wordpress',
+      });
     });
 
     it('never runs more fetches at once than the concurrency limit', async () => {

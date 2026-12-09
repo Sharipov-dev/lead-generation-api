@@ -26,7 +26,16 @@ describe('resolveSiteTarget', () => {
     ).toBe('https://acme.com/?lang=fr');
   });
 
+  it('booking pages are not a site: two businesses must never share one analysis', () => {
+    expect(resolveSiteTarget('https://smiledental.janeapp.com/')).toBeNull();
+    expect(resolveSiteTarget('https://www.vagaro.com/acmesalon')).toBeNull();
+    expect(resolveSiteTarget('calendly.com/acme')).toBeNull();
+  });
+
   it('shared builder hosts keep the subdomain', () => {
+    expect(resolveSiteTarget('https://acme.ueniweb.com/')?.domain).toBe(
+      'acme.ueniweb.com',
+    );
     expect(resolveSiteTarget('https://acmeroof.wixsite.com/home')?.domain).toBe(
       'acmeroof.wixsite.com',
     );

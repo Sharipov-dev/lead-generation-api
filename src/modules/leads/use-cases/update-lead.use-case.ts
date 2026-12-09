@@ -1,16 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../../common/types/auth-user.js';
+import {
+  normalizeEmail,
+  normalizePhone,
+} from '../../../common/utils/contacts.js';
 import type { Lead } from '../../../generated/prisma/client.js';
 import type { UpdateLeadDto } from '../dto/update-lead.dto.js';
 import { LeadsRepository } from '../repositories/leads.repository.js';
-import { LeadNormalizerService } from '../services/lead-normalizer.service.js';
 import { GetLeadUseCase } from './get-lead.use-case.js';
 
 @Injectable()
 export class UpdateLeadUseCase {
   constructor(
     private readonly leads: LeadsRepository,
-    private readonly normalizer: LeadNormalizerService,
     private readonly getLead: GetLeadUseCase,
   ) {}
 
@@ -23,8 +25,9 @@ export class UpdateLeadUseCase {
 
     return this.leads.update(id, {
       ...dto,
-      email: this.normalizer.email(dto.email),
-      phone: this.normalizer.phone(dto.phone),
+      // null clears the field, undefined leaves it unchanged
+      email: dto.email && normalizeEmail(dto.email),
+      phone: dto.phone && normalizePhone(dto.phone),
     });
   }
 }

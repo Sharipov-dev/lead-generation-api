@@ -26,7 +26,10 @@ export class PlacesRepository {
   }
 
   /** Stores bought data (insert or overwrite). */
-  async saveEnterprise(places: readonly PlaceData[], fetchedAt = new Date()): Promise<void> {
+  async saveEnterprise(
+    places: readonly PlaceData[],
+    fetchedAt = new Date(),
+  ): Promise<void> {
     if (places.length === 0) return;
     await this.prisma.$transaction(
       places.map((p) => {
@@ -47,7 +50,11 @@ export class PlacesRepository {
           mapsUri: p.mapsUri,
           fetchedAt,
         };
-        return this.prisma.place.upsert({ where: { id: p.id }, create: { id: p.id, ...data }, update: data });
+        return this.prisma.place.upsert({
+          where: { id: p.id },
+          create: { id: p.id, ...data },
+          update: data,
+        });
       }),
     );
   }
@@ -55,6 +62,8 @@ export class PlacesRepository {
   /** Every known listing of these domains, for the chain check (one domain at 3+ addresses). */
   findByDomains(domains: readonly string[]): Promise<Place[]> {
     if (domains.length === 0) return Promise.resolve([]);
-    return this.prisma.place.findMany({ where: { domain: { in: [...domains] }, dataTier: 'enterprise' } });
+    return this.prisma.place.findMany({
+      where: { domain: { in: [...domains] }, dataTier: 'enterprise' },
+    });
   }
 }

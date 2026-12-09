@@ -24,7 +24,10 @@ describe('search catalog', () => {
   it('follows merged niches and skips dropped ones', () => {
     expect(findIndustry('Real estate agencies')?.label).toBe('Real estate');
     expect(findIndustry('Offices')).toBeNull();
-    expect(resolveNiches(['Offices', 'Nope']).unsupported).toEqual(['Offices', 'Nope']);
+    expect(resolveNiches(['Offices', 'Nope']).unsupported).toEqual([
+      'Offices',
+      'Nope',
+    ]);
   });
 
   it('builds the Places query for a key', () => {
@@ -32,7 +35,9 @@ describe('search catalog', () => {
       textQuery: 'roofing contractor',
       includedType: 'roofing_contractor',
     });
-    expect(queryFor('text:house cleaning service')).toEqual({ textQuery: 'house cleaning service' });
+    expect(queryFor('text:house cleaning service')).toEqual({
+      textQuery: 'house cleaning service',
+    });
   });
 
   it('collects place types of avoided niches', () => {

@@ -14,7 +14,7 @@ export const popularityLevelSchema = z.enum(PopularityLevel);
 export const outreachChannelSchema = z.enum(OutreachChannel);
 export const exclusionSourceSchema = z.enum(ExclusionSource);
 
-export const PRICE_RANGES = [
+const PRICE_RANGES = [
   'under_500',
   '500_2k',
   '2k_5k',
@@ -23,7 +23,7 @@ export const PRICE_RANGES = [
 ] as const;
 export const priceRangeSchema = z.enum(PRICE_RANGES);
 
-export const SIGNAL_IDS = [
+const SIGNAL_IDS = [
   'projects',
   'mentions',
   'multisite',
@@ -38,7 +38,7 @@ export const SIGNAL_IDS = [
   'ads',
   'new',
 ] as const;
-export const SIGNAL_WEIGHTS = ['must', 'nice', 'ignore'] as const;
+const SIGNAL_WEIGHTS = ['must', 'nice', 'ignore'] as const;
 
 /** Partial<Record<SignalId, SignalWeight>> */
 export const signalMapSchema = z.partialRecord(

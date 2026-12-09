@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../database/prisma.service.js';
 
 /** Default monthly quota until subscription plans exist (stage 6). */
-export const DEFAULT_MONTHLY_LIMIT = 100;
+const DEFAULT_MONTHLY_LIMIT = 100;
 
 export interface QuotaState {
   monthlyLimit: number;
@@ -17,7 +17,7 @@ export interface DeliveryGroup {
   placeIds: string[];
 }
 
-export function monthStart(now: Date): Date {
+function monthStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
@@ -33,16 +33,33 @@ export class DeliveryQueries {
   async quota(userId: string, now = new Date()): Promise<QuotaState> {
     const row = await this.prisma.placeQuota.findUnique({ where: { userId } });
     const period = monthStart(now);
-    if (!row) return { monthlyLimit: DEFAULT_MONTHLY_LIMIT, used: 0, remaining: DEFAULT_MONTHLY_LIMIT, periodStart: period };
+    if (!row)
+      return {
+        monthlyLimit: DEFAULT_MONTHLY_LIMIT,
+        used: 0,
+        remaining: DEFAULT_MONTHLY_LIMIT,
+        periodStart: period,
+      };
     const used = row.periodStart < period ? 0 : row.used;
-    return { monthlyLimit: row.monthlyLimit, used, remaining: Math.max(0, row.monthlyLimit - used), periodStart: period };
+    return {
+      monthlyLimit: row.monthlyLimit,
+      used,
+      remaining: Math.max(0, row.monthlyLimit - used),
+      periodStart: period,
+    };
   }
 
   /**
    * Delivers groups in order until `maxCount` businesses or the quota run out.
    * Returns the primary place ids delivered.
    */
-  async deliver(ownerId: string, runId: string, groups: readonly DeliveryGroup[], maxCount: number, now = new Date()): Promise<string[]> {
+  async deliver(
+    ownerId: string,
+    runId: string,
+    groups: readonly DeliveryGroup[],
+    maxCount: number,
+    now = new Date(),
+  ): Promise<string[]> {
     const period = monthStart(now);
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
@@ -50,7 +67,9 @@ export class DeliveryQueries {
         VALUES (${ownerId}::uuid, ${DEFAULT_MONTHLY_LIMIT}, 0, ${period}::date, ${now})
         ON CONFLICT (user_id) DO NOTHING
       `;
-      const [quota] = await tx.$queryRaw<{ monthlyLimit: number; used: number; periodStart: Date }[]>`
+      const [quota] = await tx.$queryRaw<
+        { monthlyLimit: number; used: number; periodStart: Date }[]
+      >`
         SELECT monthly_limit AS "monthlyLimit", used, period_start AS "periodStart"
         FROM place_quotas WHERE user_id = ${ownerId}::uuid FOR UPDATE
       `;

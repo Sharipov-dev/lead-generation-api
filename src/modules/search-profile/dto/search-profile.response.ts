@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   exclusionSourceSchema,
   languageSchema,
+  ONBOARDING_STEPS,
   outreachChannelSchema,
   popularityLevelSchema,
   priceRangeSchema,
@@ -32,14 +33,14 @@ export const searchProfileResponseSchema = z
     noChains: z.boolean(),
     channels: z.array(outreachChannelSchema),
     skipListFile: z.string().nullable(),
-    currentStep: z.number().int().min(1).max(7),
+    currentStep: z.number().int().min(1).max(ONBOARDING_STEPS),
     completedAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
   .meta({ id: 'SearchProfile' });
 
-export const exclusionResponseSchema = z
+const exclusionResponseSchema = z
   .object({
     id: z.uuid(),
     name: z.string().nullable(),

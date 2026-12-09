@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SiteAnalysisRepository } from './repositories/site-analysis.repository.js';
-import { FetchHttpGetter, HTTP_GETTER } from './services/http-getter.js';
+import { HttpGetter } from './services/http-getter.js';
 import { SiteAnalysisService } from './services/site-analysis.service.js';
 import { SiteFetcher } from './services/site-fetcher.service.js';
 
@@ -8,10 +8,10 @@ import { SiteFetcher } from './services/site-fetcher.service.js';
 @Module({
   providers: [
     SiteAnalysisRepository,
+    HttpGetter,
     SiteFetcher,
     SiteAnalysisService,
-    { provide: HTTP_GETTER, useClass: FetchHttpGetter },
   ],
-  exports: [SiteAnalysisService],
+  exports: [SiteAnalysisService, SiteAnalysisRepository],
 })
 export class SiteAnalysisModule {}

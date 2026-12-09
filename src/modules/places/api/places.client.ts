@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../../../config/configuration.js';
 import { PlacesBudget } from './places-budget.js';
+import { PlacesPaidQuota, type PaidSku } from './places-paid-quota.js';
 import { PlacesRateLimiter } from './places-rate-limiter.js';
 import {
   ENTERPRISE_FIELDS,
@@ -15,8 +16,8 @@ import {
 } from './places.types.js';
 
 /** fetch, injectable so tests never reach Google. */
-export const PLACES_FETCH = Symbol('PLACES_FETCH');
-export type FetchFn = typeof fetch;
+const PLACES_FETCH = Symbol('PLACES_FETCH');
+type FetchFn = typeof fetch;
 
 const BASE_URL = 'https://places.googleapis.com/v1';
 const MAX_ATTEMPTS = 8;
@@ -47,7 +48,7 @@ interface RawPlace {
   googleMapsUri?: string;
 }
 
-export function toPlaceData(p: RawPlace): PlaceData {
+function toPlaceData(p: RawPlace): PlaceData {
   return {
     id: p.id,
     name: p.displayName?.text ?? null,
@@ -79,6 +80,7 @@ export class PlacesClient {
   constructor(
     config: ConfigService<AppConfig, true>,
     private readonly limiter: PlacesRateLimiter,
+    private readonly paidQuota: PlacesPaidQuota,
     @Optional() @Inject(PLACES_FETCH) fetchFn?: FetchFn,
   ) {
     this.apiKey = config.get('places', { infer: true }).apiKey;
@@ -86,14 +88,22 @@ export class PlacesClient {
   }
 
   /** Free: Text Search with only place ids in the field mask. */
-  async searchIds(query: PlacesQuery, rect: Rect, pageToken?: string): Promise<IdsPage> {
-    const data = await this.post<{ places?: { id: string }[]; nextPageToken?: string }>(
-      '/places:searchText',
-      this.searchBody(query, rect, pageToken),
-      'places.id,nextPageToken',
-      PLACES_PRICE_USD.textSearchIds,
-    );
-    return { ids: (data.places ?? []).map((p) => p.id), nextPageToken: data.nextPageToken };
+  async searchIds(
+    query: PlacesQuery,
+    rect: Rect,
+    pageToken?: string,
+  ): Promise<IdsPage> {
+    const data = await this.request<{
+      places?: { id: string }[];
+      nextPageToken?: string;
+    }>('/places:searchText', {
+      body: this.searchBody(query, rect, pageToken),
+      fieldMask: 'places.id,nextPageToken',
+    });
+    return {
+      ids: (data.places ?? []).map((p) => p.id),
+      nextPageToken: data.nextPageToken,
+    };
   }
 
   /** Paid (Text Search Enterprise): one page of up to 20 places with all our fields. */
@@ -103,27 +113,35 @@ export class PlacesClient {
     budget: PlacesBudget,
     pageToken?: string,
   ): Promise<PlacesPage> {
-    const mask = [...ENTERPRISE_FIELDS.map((f) => `places.${f}`), 'nextPageToken'].join(',');
-    const data = await this.post<{ places?: RawPlace[]; nextPageToken?: string }>(
-      '/places:searchText',
-      this.searchBody(query, rect, pageToken),
-      mask,
-      PLACES_PRICE_USD.textSearchEnterprise,
-      budget,
-    );
-    return { places: (data.places ?? []).map(toPlaceData), nextPageToken: data.nextPageToken };
+    const data = await this.request<{
+      places?: RawPlace[];
+      nextPageToken?: string;
+    }>('/places:searchText', {
+      body: this.searchBody(query, rect, pageToken),
+      fieldMask: [
+        ...ENTERPRISE_FIELDS.map((f) => `places.${f}`),
+        'nextPageToken',
+      ].join(','),
+      paid: { sku: 'textSearchEnterprise', budget },
+    });
+    return {
+      places: (data.places ?? []).map(toPlaceData),
+      nextPageToken: data.nextPageToken,
+    };
   }
 
   /** Paid (Place Details Enterprise): one place; null if Google no longer knows the id. */
-  async details(placeId: string, budget: PlacesBudget): Promise<PlaceData | null> {
+  async details(
+    placeId: string,
+    budget: PlacesBudget,
+  ): Promise<PlaceData | null> {
     try {
       const data = await this.request<RawPlace>(
-        'GET',
         `/places/${encodeURIComponent(placeId)}`,
-        undefined,
-        ENTERPRISE_FIELDS.join(','),
-        PLACES_PRICE_USD.placeDetailsEnterprise,
-        budget,
+        {
+          fieldMask: ENTERPRISE_FIELDS.join(','),
+          paid: { sku: 'placeDetailsEnterprise', budget },
+        },
       );
       return toPlaceData(data);
     } catch (error) {
@@ -132,10 +150,17 @@ export class PlacesClient {
     }
   }
 
-  private searchBody(query: PlacesQuery, [lowLat, lowLng, highLat, highLng]: Rect, pageToken?: string) {
+  private searchBody(
+    query: PlacesQuery,
+    [lowLat, lowLng, highLat, highLng]: Rect,
+    pageToken?: string,
+  ) {
     return {
       textQuery: query.textQuery,
-      ...(query.includedType && { includedType: query.includedType, strictTypeFiltering: true }),
+      ...(query.includedType && {
+        includedType: query.includedType,
+        strictTypeFiltering: true,
+      }),
       pageSize: PAGE_SIZE,
       regionCode: 'CA',
       languageCode: 'en',
@@ -149,22 +174,25 @@ export class PlacesClient {
     };
   }
 
-  private post<T>(path: string, body: unknown, mask: string, costUsd: number, budget?: PlacesBudget) {
-    return this.request<T>('POST', path, body, mask, costUsd, budget);
-  }
-
+  /**
+   * POST when there is a body, GET otherwise. A paid call is checked against
+   * the run's budget and takes a slot of the monthly cap once, before the
+   * first attempt; the budget is charged only when Google answers.
+   */
   private async request<T>(
-    method: 'GET' | 'POST',
     path: string,
-    body: unknown,
-    fieldMask: string,
-    costUsd: number,
-    budget?: PlacesBudget,
+    opts: {
+      body?: unknown;
+      fieldMask: string;
+      paid?: { sku: PaidSku; budget: PlacesBudget };
+    },
   ): Promise<T> {
     if (!this.apiKey) throw new Error('GOOGLE_PLACES_API_KEY is not set');
-    if (costUsd > 0) {
-      if (!budget) throw new Error('A paid Places call needs a budget');
-      budget.assertCanSpend(costUsd);
+    const { body, fieldMask, paid } = opts;
+    const costUsd = paid ? PLACES_PRICE_USD[paid.sku] : 0;
+    if (paid) {
+      paid.budget.assertCanSpend(costUsd);
+      await this.paidQuota.reserve(paid.sku);
     }
 
     for (let attempt = 1; ; attempt++) {
@@ -172,7 +200,7 @@ export class PlacesClient {
       let res: Response;
       try {
         res = await this.fetchFn(`${BASE_URL}${path}`, {
-          method,
+          method: body === undefined ? 'GET' : 'POST',
           headers: {
             'Content-Type': 'application/json',
             'X-Goog-Api-Key': this.apiKey,
@@ -183,12 +211,15 @@ export class PlacesClient {
         });
       } catch (error) {
         if (attempt >= MAX_ATTEMPTS) throw error;
-        await this.backoff(attempt, `network error: ${(error as Error).message}`);
+        await this.backoff(
+          attempt,
+          `network error: ${(error as Error).message}`,
+        );
         continue;
       }
 
       if (res.ok) {
-        if (costUsd > 0) budget!.charge(costUsd);
+        paid?.budget.charge(costUsd);
         return (await res.json()) as T;
       }
       const text = await res.text().catch(() => '');
@@ -196,7 +227,9 @@ export class PlacesClient {
       if (!retryable || attempt >= MAX_ATTEMPTS) {
         let message = text;
         try {
-          message = (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? text;
+          message =
+            (JSON.parse(text) as { error?: { message?: string } }).error
+              ?.message ?? text;
         } catch {
           /* not JSON */
         }
@@ -208,7 +241,9 @@ export class PlacesClient {
 
   protected async backoff(attempt: number, reason: string): Promise<void> {
     const ms = Math.min(1000 * 2 ** (attempt - 1), 30_000);
-    this.logger.warn(`Places request failed (${reason}); retry ${attempt} in ${ms} ms`);
+    this.logger.warn(
+      `Places request failed (${reason}); retry ${attempt} in ${ms} ms`,
+    );
     await new Promise((r) => setTimeout(r, ms));
   }
 }

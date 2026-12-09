@@ -1,3 +1,4 @@
+import type { PlacesQuery } from '../../places/api/places.types.js';
 import type { Circle } from '../geo/tiles.js';
 import type { CityEntry, IndustryEntry } from './catalog.types.js';
 import { CITIES } from './cities.generated.js';
@@ -10,15 +11,11 @@ import { INDUSTRIES } from './industries.generated.js';
  */
 export type QueryKey = `type:${string}` | `text:${string}`;
 
-export interface PlacesQuery {
-  textQuery: string;
-  includedType?: string;
-}
-
 export function queryFor(key: QueryKey): PlacesQuery {
-  const [kind, value] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  if (kind === 'type') return { textQuery: value.replaceAll('_', ' '), includedType: value };
-  return { textQuery: value };
+  const value = key.slice(key.indexOf(':') + 1);
+  return key.startsWith('type:')
+    ? { textQuery: value.replaceAll('_', ' '), includedType: value }
+    : { textQuery: value };
 }
 
 const byLabel = new Map(INDUSTRIES.map((i) => [i.label.toLowerCase(), i]));
@@ -26,7 +23,11 @@ const byLabel = new Map(INDUSTRIES.map((i) => [i.label.toLowerCase(), i]));
 /** Follows `merged` entries; null for unknown or dropped niches. */
 export function findIndustry(label: string): IndustryEntry | null {
   let entry = byLabel.get(label.trim().toLowerCase());
-  for (let hops = 0; entry?.status === 'merged' && entry.mergedInto && hops < 3; hops++) {
+  for (
+    let hops = 0;
+    entry?.status === 'merged' && entry.mergedInto && hops < 3;
+    hops++
+  ) {
     entry = byLabel.get(entry.mergedInto.toLowerCase());
   }
   return entry && entry.status === 'active' ? entry : null;
@@ -65,7 +66,8 @@ export function resolveNiches(labels: readonly string[]): ResolvedNiches {
 /** Places types of the niches the user wants to avoid (text-only niches can't be matched by type). */
 export function avoidedTypes(labels: readonly string[]): Set<string> {
   const types = new Set<string>();
-  for (const label of labels) for (const t of findIndustry(label)?.placeTypes ?? []) types.add(t);
+  for (const label of labels)
+    for (const t of findIndustry(label)?.placeTypes ?? []) types.add(t);
   return types;
 }
 
@@ -87,9 +89,13 @@ const normalize = (s: string) =>
     .trim()
     .toLowerCase();
 
-export function findCity(city: string, region: string): CityEntry | null {
+function findCity(city: string, region: string): CityEntry | null {
   return (
-    CITIES.find((c) => normalize(c.city) === normalize(city) && normalize(c.region) === normalize(region)) ?? null
+    CITIES.find(
+      (c) =>
+        normalize(c.city) === normalize(city) &&
+        normalize(c.region) === normalize(region),
+    ) ?? null
   );
 }
 

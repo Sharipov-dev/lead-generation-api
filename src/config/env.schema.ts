@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const envSchema = z
+const envSchema = z
   .object({
     NODE_ENV: z
       .enum(['development', 'production', 'test'])
@@ -27,6 +27,9 @@ export const envSchema = z
     PLACES_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(500),
     // Our own daily cap on all Places requests (the Cloud quota is the hard one)
     PLACES_DAILY_REQUEST_CAP: z.coerce.number().int().positive().default(2500),
+    // paid requests per month and SKU, all users together; Google gives 1000 free per SKU,
+    // so the default stays under it and paid search costs nothing
+    PLACES_MONTHLY_PAID_CAP: z.coerce.number().int().nonnegative().default(900),
 
     // Redis: search-run queue, Places rate limit
     REDIS_URL: z.url().default('redis://localhost:6380'),
@@ -37,7 +40,8 @@ export const envSchema = z
     SCORING_SERVICE_SECRET: z.string().min(32).optional(),
   })
   .refine((env) => !env.SCORING_SERVICE_URL || !!env.SCORING_SERVICE_SECRET, {
-    message: 'SCORING_SERVICE_SECRET is required when SCORING_SERVICE_URL is set',
+    message:
+      'SCORING_SERVICE_SECRET is required when SCORING_SERVICE_URL is set',
     path: ['SCORING_SERVICE_SECRET'],
   })
   .refine((env) => !!env.FIREBASE_CLIENT_EMAIL === !!env.FIREBASE_PRIVATE_KEY, {
@@ -46,7 +50,7 @@ export const envSchema = z
     path: ['FIREBASE_PRIVATE_KEY'],
   });
 
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 export function validateEnv(raw: Record<string, unknown>): Env {
   const result = envSchema.safeParse(raw);

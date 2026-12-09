@@ -19,7 +19,13 @@ export function configureApp(app: INestApplication): void {
 /** Swagger UI at /docs, OpenAPI JSON at /docs-json. */
 export function setupSwagger(app: INestApplication): void {
   // route docs live in `*.docs.ts` next to each controller — register new ones here
-  applyApiDocs([usersDocs, leadsDocs, searchProfileDocs, exclusionsDocs, searchRunsDocs]);
+  applyApiDocs([
+    usersDocs,
+    leadsDocs,
+    searchProfileDocs,
+    exclusionsDocs,
+    searchRunsDocs,
+  ]);
 
   const config = new DocumentBuilder()
     .setTitle('Lead Generation API')

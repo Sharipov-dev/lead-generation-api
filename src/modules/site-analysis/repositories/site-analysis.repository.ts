@@ -8,10 +8,6 @@ export type SiteAnalysisData = Prisma.SiteAnalysisCreateInput;
 export class SiteAnalysisRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByDomain(domain: string): Promise<SiteAnalysis | null> {
-    return this.prisma.siteAnalysis.findUnique({ where: { domain } });
-  }
-
   findByDomains(domains: string[]): Promise<SiteAnalysis[]> {
     if (domains.length === 0) return Promise.resolve([]);
     return this.prisma.siteAnalysis.findMany({

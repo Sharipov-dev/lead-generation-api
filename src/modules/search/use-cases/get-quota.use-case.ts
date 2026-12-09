@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../../common/types/auth-user.js';
-import { DeliveryQueries, type QuotaState } from '../repositories/delivery.queries.js';
+import {
+  DeliveryQueries,
+  type QuotaState,
+} from '../repositories/delivery.queries.js';
 
 @Injectable()
 export class GetQuotaUseCase {

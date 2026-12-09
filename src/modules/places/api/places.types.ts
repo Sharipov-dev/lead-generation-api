@@ -1,7 +1,11 @@
-import type { Rect } from '../../search/geo/tiles.js';
-import type { PlacesQuery } from '../../search/catalog/search-catalog.js';
+/** [lowLat, lowLng, highLat, highLng] */
+export type Rect = [number, number, number, number];
 
-export type { Rect, PlacesQuery };
+/** A Text Search query: free text, optionally limited to one Places type. */
+export interface PlacesQuery {
+  textQuery: string;
+  includedType?: string;
+}
 
 /** Place fields we buy (Enterprise SKU), flattened. */
 export interface PlaceData {

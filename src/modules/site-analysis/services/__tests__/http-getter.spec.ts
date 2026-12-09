@@ -1,11 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { USER_AGENT } from '../../site-analysis.constants.js';
-import {
-  FetchHttpGetter,
-  HttpGetError,
-  toHttpGetError,
-} from '../http-getter.js';
+import { HttpGetError, HttpGetter, toHttpGetError } from '../http-getter.js';
 
 describe('toHttpGetError', () => {
   it.each([
@@ -23,7 +19,7 @@ describe('toHttpGetError', () => {
 });
 
 /** Local server only (no internet): redirects, byte cap, timeouts, UA. */
-describe('FetchHttpGetter', () => {
+describe('HttpGetter', () => {
   let server: Server;
   let base: string;
   let lastUserAgent: string | undefined;
@@ -60,7 +56,7 @@ describe('FetchHttpGetter', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  const http = new FetchHttpGetter();
+  const http = new HttpGetter();
   const options = { timeoutMs: 2_000, maxBytes: 10_000 };
 
   it('follows redirects, reports the final URL and sends our User-Agent', async () => {

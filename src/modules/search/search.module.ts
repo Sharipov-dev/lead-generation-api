@@ -14,7 +14,6 @@ import { DeliveryQueries } from './repositories/delivery.queries.js';
 import { SearchCellsQueries } from './repositories/search-cells.queries.js';
 import { SearchInputsRepository } from './repositories/search-inputs.repository.js';
 import { SearchRunsRepository } from './repositories/search-runs.repository.js';
-import { SiteAnalysesQueries } from './repositories/site-analyses.queries.js';
 import { LeadScorer } from './scoring/lead-scorer.js';
 import { RemoteLeadScorer } from './scoring/remote-lead-scorer.js';
 import { GetQuotaUseCase } from './use-cases/get-quota.use-case.js';
@@ -38,7 +37,6 @@ import { StartSearchRunUseCase } from './use-cases/start-search-run.use-case.js'
     SearchRunsRepository,
     SearchInputsRepository,
     DeliveryQueries,
-    SiteAnalysesQueries,
     CoverageService,
     EnrichmentService,
     SearchPipelineService,

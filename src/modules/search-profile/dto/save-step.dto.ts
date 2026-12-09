@@ -66,4 +66,3 @@ export const saveStepSchema = z
   .meta({ id: 'SaveSearchProfileStep' });
 
 export type SaveStepDto = z.infer<typeof saveStepSchema>;
-export type StepData = SaveStepDto['data'];

@@ -1,6 +1,6 @@
-import type { BusinessListing } from './business-grouping.js';
+import type { BusinessListing } from '../../business-grouping.js';
 
-/** The Google Places API (New) fields the grouping needs. */
+/** Test helper: a raw Places API (New) place, as in the sample fixture, as a listing. */
 export interface PlacesApiPlace {
   id: string;
   displayName?: { text?: string };

@@ -1,16 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../../common/types/auth-user.js';
 import type { SiteAnalysis } from '../../../generated/prisma/client.js';
-import { SiteAnalysisService } from '../../site-analysis/services/site-analysis.service.js';
+import { SiteAnalysisRepository } from '../../site-analysis/repositories/site-analysis.repository.js';
+import { siteDomain } from '../../site-analysis/services/site-domain.js';
+import { storedSocials } from '../../site-analysis/services/socials.js';
 import { SearchRunsRepository } from '../repositories/search-runs.repository.js';
-import { SiteAnalysesQueries } from '../repositories/site-analyses.queries.js';
 
 @Injectable()
 export class ListRunPlacesUseCase {
   constructor(
     private readonly runs: SearchRunsRepository,
-    private readonly sites: SiteAnalysisService,
-    private readonly siteRows: SiteAnalysesQueries,
+    private readonly sites: SiteAnalysisRepository,
   ) {}
 
   async execute(user: AuthUser, runId: string) {
@@ -18,10 +18,17 @@ export class ListRunPlacesUseCase {
     if (!run) throw new NotFoundException('Search run not found');
 
     const delivered = await this.runs.deliveredPlaces(runId);
-    const domains = delivered.map(({ place }) => (place.website ? this.sites.domainOf(place.website) : null));
-    const rows = await this.siteRows.findByDomains(domains.filter((d): d is string => !!d));
+    const domains = delivered.map(({ place }) =>
+      place.website ? siteDomain(place.website) : null,
+    );
+    const rows = await this.sites.findByDomains(
+      domains.filter((d): d is string => !!d),
+    );
     const byDomain = new Map(rows.map((r) => [r.domain, r]));
-    const results = await this.runs.aiResults(runId, delivered.map(({ place }) => place.id));
+    const results = await this.runs.aiResults(
+      runId,
+      delivered.map(({ place }) => place.id),
+    );
     const byPlace = new Map(results.map((r) => [r.placeId, r]));
 
     const places = delivered.map(({ place, duplicates }, i) => ({
@@ -54,7 +61,7 @@ function siteSummary(site: SiteAnalysis | undefined) {
     status: site.status,
     platform: site.platform,
     emails: site.emails,
-    socials: (site.socials ?? {}) as Record<string, string>,
+    socials: storedSocials(site),
     bookingTools: site.bookingTools,
     adPixels: site.adPixels,
     hasVideo: site.hasVideo,
@@ -63,7 +70,11 @@ function siteSummary(site: SiteAnalysis | undefined) {
   };
 }
 
-function aiSummary(row: { aiScore: number | null; aiVerdict: string | null; aiReasons: string[] } | undefined) {
+function aiSummary(
+  row:
+    | { aiScore: number | null; aiVerdict: string | null; aiReasons: string[] }
+    | undefined,
+) {
   if (!row?.aiVerdict) return null;
   return { score: row.aiScore, verdict: row.aiVerdict, reasons: row.aiReasons };
 }

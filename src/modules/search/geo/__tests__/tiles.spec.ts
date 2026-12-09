@@ -41,11 +41,17 @@ describe('tiles', () => {
     const circle = { center: toronto, radiusM: 25_000 };
     const keys = tilesCoveringCircle(circle, 11);
     expect(keys.length).toBeGreaterThan(4);
-    for (const key of keys) expect(rectIntersectsCircle(tileRect(key), circle)).toBe(true);
+    for (const key of keys)
+      expect(rectIntersectsCircle(tileRect(key), circle)).toBe(true);
     // the centre is inside one of them
     const hasCentre = keys.some((k) => {
       const [a, b, c, d] = tileRect(k);
-      return toronto.lat >= a && toronto.lat <= c && toronto.lng >= b && toronto.lng <= d;
+      return (
+        toronto.lat >= a &&
+        toronto.lat <= c &&
+        toronto.lng >= b &&
+        toronto.lng <= d
+      );
     });
     expect(hasCentre).toBe(true);
   });

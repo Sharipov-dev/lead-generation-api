@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { SiteFetchStatus } from '../../../generated/prisma/client.js';
 import {
   BOT_NAME,
@@ -9,20 +9,19 @@ import {
   THIN_TEXT_CHARS,
 } from '../site-analysis.constants.js';
 import {
-  HTTP_GETTER,
   HttpGetError,
+  HttpGetter,
   type HttpGetResponse,
-  type HttpGetter,
 } from './http-getter.js';
 import { isPathAllowed, parseRobots, type RobotsRule } from './robots.js';
 import { isSameSite } from './site-domain.js';
 import {
   extractLinks,
   extractVisibleText,
-  parseAttributes,
-  type PageKind,
+  metaTags,
   type PageLink,
-} from './site-signal-extractor.js';
+} from './html.js';
+import type { PageKind } from './site-signal-extractor.js';
 
 export interface FetchedPage {
   kind: PageKind;
@@ -75,7 +74,7 @@ const BOT_WALL_BODY = [
   /Sucuri WebSite Firewall - Access Denied/i,
   /captcha-delivery\.com|geo\.captcha-delivery/i, // DataDome
   /px-captcha|_pxCaptcha/i, // PerimeterX / HUMAN
-  /<title>\s*(?:Access denied|Access Denied)\s*(?:\|[^<]*)?<\/title>/i,
+  /<title>\s*Access denied\s*(?:\|[^<]*)?<\/title>/i,
   /DDoS protection by|Checking your browser before accessing/i,
 ];
 
@@ -104,7 +103,7 @@ function pathAndQuery(url: string): string {
  */
 @Injectable()
 export class SiteFetcher {
-  constructor(@Inject(HTTP_GETTER) private readonly http: HttpGetter) {}
+  constructor(private readonly http: HttpGetter) {}
 
   async fetchSite(url: string): Promise<SiteFetchResult> {
     const robots = new Map<string, Promise<RobotsRule[]>>();
@@ -180,7 +179,7 @@ export class SiteFetcher {
 
     const page: FetchedPage = {
       kind,
-      url: response.url || url,
+      url: response.url,
       status: response.status,
       html: '',
     };
@@ -255,8 +254,7 @@ export function pickExtraPages(
 }
 
 function metaRefreshUrl(html: string, pageUrl: string): string | undefined {
-  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
-    const attrs = parseAttributes(m[0]);
+  for (const attrs of metaTags(html)) {
     if (attrs['http-equiv']?.toLowerCase() !== 'refresh') continue;
     const target = /url\s*=\s*['"]?([^'";]+)/i
       .exec(attrs.content ?? '')?.[1]

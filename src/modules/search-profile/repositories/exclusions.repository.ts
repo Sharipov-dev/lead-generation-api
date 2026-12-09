@@ -22,16 +22,8 @@ export class ExclusionsRepository {
     source: ExclusionSource,
     items: ExclusionItem[],
   ): Promise<number> {
-    if (items.length === 0) return 0;
-
     const { count } = await this.prisma.exclusion.createMany({
-      data: items.map((item) => ({
-        searchProfileId,
-        source,
-        name: item.name ?? null,
-        domain: item.domain ?? null,
-        mapsUrl: item.mapsUrl ?? null,
-      })),
+      data: items.map((item) => ({ ...item, searchProfileId, source })),
     });
     return count;
   }

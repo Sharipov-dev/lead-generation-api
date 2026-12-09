@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 
 /** Must match services/scoring/src/modules/auth/service-token.constants.ts. */
-export const SERVICE_TOKEN = {
+const SERVICE_TOKEN = {
   issuer: 'lead-api',
   audience: 'lead-scoring',
   /** the scoring service refuses lifetimes over 300 s */

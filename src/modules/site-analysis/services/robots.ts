@@ -3,6 +3,7 @@
  * else the `*` group; `Allow` / `Disallow` with `*` and `$`; the longest
  * matching rule wins, `Allow` wins a tie.
  */
+import { safeDecodeUri } from './safe-decode-uri.js';
 
 export interface RobotsRule {
   allow: boolean;
@@ -72,15 +73,9 @@ function patternMatches(pattern: string, path: string): boolean {
   const body = anchored ? pattern.slice(0, -1) : pattern;
   const regex = body
     .split('*')
-    .map((part) => safeDecode(part).replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .map((part) => safeDecodeUri(part).replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
     .join('.*');
-  return new RegExp(`^${regex}${anchored ? '$' : ''}`).test(safeDecode(path));
-}
-
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
+  return new RegExp(`^${regex}${anchored ? '$' : ''}`).test(
+    safeDecodeUri(path),
+  );
 }

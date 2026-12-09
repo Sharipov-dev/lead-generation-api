@@ -26,7 +26,10 @@ export function redisOptionsFromUrl(url: string) {
       provide: REDIS,
       inject: [ConfigService],
       useFactory: (config: ConfigService<AppConfig, true>) =>
-        new Redis(config.get('redis.url', { infer: true }), { lazyConnect: true, maxRetriesPerRequest: 3 }),
+        new Redis(config.get('redis.url', { infer: true }), {
+          lazyConnect: true,
+          maxRetriesPerRequest: 3,
+        }),
     },
   ],
   exports: [REDIS],
@@ -35,6 +38,7 @@ export class RedisModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
   async onApplicationShutdown(): Promise<void> {
-    if (this.redis.status !== 'end') await this.redis.quit().catch(() => undefined);
+    if (this.redis.status !== 'end')
+      await this.redis.quit().catch(() => undefined);
   }
 }

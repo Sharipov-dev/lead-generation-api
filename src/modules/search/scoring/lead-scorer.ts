@@ -1,4 +1,8 @@
-import type { Place, SearchProfile, SiteAnalysis } from '../../../generated/prisma/client.js';
+import type {
+  Place,
+  SearchProfile,
+  SiteAnalysis,
+} from '../../../generated/prisma/client.js';
 import type { AiUsage } from '../../scoring/ai-pricing.js';
 
 export interface AiScore {
@@ -24,13 +28,4 @@ export abstract class LeadScorer {
     profile: SearchProfile,
     places: readonly { place: Place; site: SiteAnalysis | null }[],
   ): Promise<AiScoringResult>;
-}
-
-export class DisabledLeadScorer extends LeadScorer {
-  isEnabled(): boolean {
-    return false;
-  }
-  async score(): Promise<AiScoringResult> {
-    return { scores: new Map(), usage: null };
-  }
 }

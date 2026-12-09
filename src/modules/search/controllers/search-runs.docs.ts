@@ -21,8 +21,15 @@ export const searchRunsDocs = defineApiDocs(SearchRunsController, {
     },
   },
   list: { summary: 'My latest search runs', ok: searchRunListResponseSchema },
-  quota: { summary: 'Monthly quota of shown businesses', ok: quotaResponseSchema },
-  get: { summary: 'Search run status and progress', ok: searchRunResponseSchema, errors: { 404: 'Search run not found' } },
+  quota: {
+    summary: 'Monthly quota of shown businesses',
+    ok: quotaResponseSchema,
+  },
+  get: {
+    summary: 'Search run status and progress',
+    ok: searchRunResponseSchema,
+    errors: { 404: 'Search run not found' },
+  },
   places: {
     summary: 'Businesses delivered by a run',
     ok: foundPlacesResponseSchema,

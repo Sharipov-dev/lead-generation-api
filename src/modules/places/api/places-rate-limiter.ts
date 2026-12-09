@@ -3,10 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import type { Redis } from 'ioredis';
 import type { AppConfig } from '../../../config/configuration.js';
 import { REDIS } from '../../../common/redis/redis.module.js';
+import { pacificDay } from './pacific-time.js';
 
-export class DailyCapReachedError extends Error {
+class DailyCapReachedError extends Error {
   constructor(readonly cap: number) {
-    super(`Daily cap of ${cap} Places requests is reached; it resets at midnight Pacific time`);
+    super(
+      `Daily cap of ${cap} Places requests is reached; it resets at midnight Pacific time`,
+    );
     this.name = 'DailyCapReachedError';
   }
 }
@@ -15,16 +18,6 @@ export class DailyCapReachedError extends Error {
 export abstract class PlacesRateLimiter {
   /** Waits for a free slot in the current minute; throws DailyCapReachedError when the day is used up. */
   abstract acquire(): Promise<void>;
-}
-
-/** Google's daily quotas reset at midnight Pacific time. */
-export function pacificDay(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Los_Angeles',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
 }
 
 @Injectable()
@@ -59,7 +52,9 @@ export class RedisPlacesRateLimiter extends PlacesRateLimiter {
       if (used === 1) await this.redis.expire(minuteKey, 120);
       if (used <= this.perMinute) return;
       await this.redis.decr(minuteKey);
-      await new Promise((r) => setTimeout(r, (minute + 1) * 60_000 - Date.now() + 50));
+      await new Promise((r) =>
+        setTimeout(r, (minute + 1) * 60_000 - Date.now() + 50),
+      );
     }
   }
 }

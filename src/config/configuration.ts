@@ -18,6 +18,7 @@ const configuration = () => {
       maxUsdPerRun: env.PLACES_MAX_USD_PER_RUN,
       requestsPerMinute: env.PLACES_REQUESTS_PER_MINUTE,
       dailyRequestCap: env.PLACES_DAILY_REQUEST_CAP,
+      monthlyPaidCap: env.PLACES_MONTHLY_PAID_CAP,
     },
     scoring: {
       url: env.SCORING_SERVICE_URL ?? null,

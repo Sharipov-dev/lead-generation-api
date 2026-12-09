@@ -40,17 +40,15 @@ export class ScorePlacesUseCase {
 
   async execute(request: ScoreRequest): Promise<ScoreResponse> {
     const signals = signalsToAnswer(request.profile);
-    const places = request.places.map((p, i) => toPromptPlace(p, i));
-
     const batches: ScoringBatch[] = [];
-    for (let i = 0; i < places.length; i += this.batchSize) {
+    for (let i = 0; i < request.places.length; i += this.batchSize) {
       batches.push({
         profile: request.profile,
         signals,
         // refs restart at p1 in every batch: short and unambiguous for the model
-        places: places
+        places: request.places
           .slice(i, i + this.batchSize)
-          .map((p, j) => ({ ...p, ref: `p${j + 1}` })),
+          .map((place, j) => toPromptPlace(place, j)),
       });
     }
 

@@ -5,10 +5,9 @@ import {
   looksLikePerson,
   normalizeAddress,
   normalizeDomain,
-  normalizePhone,
   type BusinessListing,
 } from '../business-grouping.js';
-import { toBusinessListing } from '../place-to-listing.js';
+import { toBusinessListing } from './fixtures/place-to-listing.js';
 import { PLACES_SAMPLE } from './fixtures/places-sample.fixture.js';
 
 const ids = (listings: BusinessListing[]) => listings.map((l) => l.id);
@@ -16,14 +15,6 @@ const groupIds = (listings: BusinessListing[]) =>
   groupBusinesses(listings).map((g) => ids(g.listings));
 
 describe('normalization', () => {
-  it('phone: digits only, drops the North American country code', () => {
-    expect(normalizePhone('(905) 832-8304')).toBe('9058328304');
-    expect(normalizePhone('+1 905-832-8304')).toBe('9058328304');
-    expect(normalizePhone('1-905-832-8304')).toBe('9058328304');
-    expect(normalizePhone('')).toBeUndefined();
-    expect(normalizePhone('ext. 12')).toBeUndefined();
-  });
-
   it('domain: registrable domain without www, lowercase', () => {
     expect(normalizeDomain('http://www.YorkDentalSpecialists.ca/')).toBe(
       'yorkdentalspecialists.ca',
@@ -34,6 +25,14 @@ describe('normalization', () => {
     expect(normalizeDomain('mimicodental.com')).toBe('mimicodental.com');
     expect(normalizeDomain('https://shop.example.co.uk')).toBe('example.co.uk');
     expect(normalizeDomain('not a url')).toBeUndefined();
+    // shared builders and directories say nothing about who owns the listing
+    expect(normalizeDomain('https://acme.myshopify.com')).toBeUndefined();
+    expect(
+      normalizeDomain('https://www.tripadvisor.ca/Restaurant_Review-x'),
+    ).toBeUndefined();
+    expect(
+      normalizeDomain('https://www.google.ca/maps/place/x'),
+    ).toBeUndefined();
   });
 
   it('domain: social and platform hosts never count', () => {

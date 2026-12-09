@@ -1,7 +1,10 @@
 import type { AuthUser } from '../../../../common/types/auth-user.js';
 import { saveStepSchema } from '../../dto/save-step.dto.js';
 import type { SearchProfilesRepository } from '../../repositories/search-profiles.repository.js';
-import { SaveSearchProfileStepUseCase } from '../save-search-profile-step.use-case.js';
+import {
+  SaveSearchProfileStepUseCase,
+  toPatch,
+} from '../save-search-profile-step.use-case.js';
 
 const user: AuthUser = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -46,7 +49,7 @@ describe('SaveSearchProfileStepUseCase', () => {
       },
     });
 
-    expect(useCase.toPatch(dto)).toEqual({
+    expect(toPatch(dto)).toEqual({
       website: null,
       filledFromSite: false,
       services: ['web', 'seo'],
@@ -62,7 +65,7 @@ describe('SaveSearchProfileStepUseCase', () => {
       data: { industries: ['Dentists'], pastClients: ['Smile Co', '', ''] },
     });
 
-    expect(useCase.toPatch(dto)).toEqual({
+    expect(toPatch(dto)).toEqual({
       industries: ['Dentists'],
       pastClients: ['Smile Co'],
       avoid: [],
@@ -79,7 +82,7 @@ describe('SaveSearchProfileStepUseCase', () => {
       },
     });
 
-    expect(useCase.toPatch(dto)).toEqual({
+    expect(toPatch(dto)).toEqual({
       areas: [{ city: 'Toronto', region: 'ON', radiusKm: 25 }],
       languages: ['English'],
       languageOther: null,
@@ -92,7 +95,7 @@ describe('SaveSearchProfileStepUseCase', () => {
       data: { popularity: ['low', 'medium'], noChains: true },
     });
 
-    expect(useCase.toPatch(dto)).toEqual({
+    expect(toPatch(dto)).toEqual({
       popularity: ['low', 'medium'],
       noChains: true,
     });

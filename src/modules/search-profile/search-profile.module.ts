@@ -3,7 +3,6 @@ import { ExclusionsController } from './controllers/exclusions.controller.js';
 import { SearchProfileController } from './controllers/search-profile.controller.js';
 import { ExclusionsRepository } from './repositories/exclusions.repository.js';
 import { SearchProfilesRepository } from './repositories/search-profiles.repository.js';
-import { SkipListParserService } from './services/skip-list-parser.service.js';
 import { AddExclusionsUseCase } from './use-cases/add-exclusions.use-case.js';
 import { CompleteSearchProfileUseCase } from './use-cases/complete-search-profile.use-case.js';
 import { DeleteSearchProfileUseCase } from './use-cases/delete-search-profile.use-case.js';
@@ -19,7 +18,6 @@ import { SaveSearchProfileStepUseCase } from './use-cases/save-search-profile-st
   providers: [
     SearchProfilesRepository,
     ExclusionsRepository,
-    SkipListParserService,
     GetSearchProfileUseCase,
     SaveSearchProfileStepUseCase,
     CompleteSearchProfileUseCase,

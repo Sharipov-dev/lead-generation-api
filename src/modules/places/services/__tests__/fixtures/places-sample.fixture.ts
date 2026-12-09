@@ -1,4 +1,4 @@
-import type { PlacesApiPlace } from '../../place-to-listing.js';
+import type { PlacesApiPlace } from './place-to-listing.js';
 
 /**
  * Real Google Places listings (Toronto dentists / Mississauga roofers sample,

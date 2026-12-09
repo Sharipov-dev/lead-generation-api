@@ -415,3 +415,17 @@ model SiteAnalysis {
 
   @@map("site_analyses")
 }
+
+/// Paid Places requests per month and SKU, counted before each call so we
+/// stay inside Google's free monthly usage (PLACES_MONTHLY_PAID_CAP).
+model PlacesMonthlyUsage {
+  /// billing month, Pacific time: "2026-12"
+  month     String
+  /// PLACES_PRICE_USD key: textSearchEnterprise | placeDetailsEnterprise
+  sku       String
+  requests  Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([month, sku])
+  @@map("places_monthly_usage")
+}

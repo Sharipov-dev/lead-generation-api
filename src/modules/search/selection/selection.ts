@@ -1,11 +1,19 @@
-import type { Exclusion, Place, SiteAnalysis } from '../../../generated/prisma/client.js';
-import type { OutreachChannel, PopularityLevel } from '../../../generated/prisma/enums.js';
+import type {
+  Exclusion,
+  Place,
+  SiteAnalysis,
+} from '../../../generated/prisma/client.js';
+import type {
+  OutreachChannel,
+  PopularityLevel,
+} from '../../../generated/prisma/enums.js';
 import { normalizeDomain } from '../../places/services/business-grouping.js';
+import { storedSocials } from '../../site-analysis/services/socials.js';
 import {
   popularityCutoffs,
   popularityLevel,
   type PopularityCutoffs,
-} from '../../search-profile/services/popularity-level.js';
+} from './popularity-level.js';
 import { inCircle, type Circle } from '../geo/tiles.js';
 
 export type SignalWeight = 'must' | 'nice' | 'ignore';
@@ -29,15 +37,63 @@ export type RejectReason =
   | 'ai_no_fit';
 
 /** Franchise brands that are chains even when we see only one location. */
-export const CHAIN_BRANDS: readonly string[] = [
-  'tim hortons', 'starbucks', "mcdonald's", 'subway', 'shoppers drug mart', 'rexall', 'dollarama',
-  'canadian tire', 'home depot', 'walmart', 'costco', 'loblaws', 'no frills', 'metro', 'sobeys',
-  'goodlife fitness', 'planet fitness', 'anytime fitness', 'f45', 'orangetheory', 'first choice haircutters',
-  'great clips', 'supercuts', 'jiffy lube', 'mr. lube', 'midas', 'speedy auto', 'kal tire', 'pet valu',
-  'petsmart', 'banfield', 'vca', 'lifelabs', 'dynacare', 'jack astor', "boston pizza", 'pizza pizza',
-  "domino's", 'a&w', 'harvey', "wendy's", 'burger king', 'kfc', 'popeyes', 'second cup', 'remax', 're/max',
-  'royal lepage', 'century 21', 'coldwell banker', 'h&r block', 'servicemaster', 'molly maid', 'merry maids',
-  'first service residential', 'dentalcorp',
+const CHAIN_BRANDS: readonly string[] = [
+  'tim hortons',
+  'starbucks',
+  "mcdonald's",
+  'subway',
+  'shoppers drug mart',
+  'rexall',
+  'dollarama',
+  'canadian tire',
+  'home depot',
+  'walmart',
+  'costco',
+  'loblaws',
+  'no frills',
+  'metro',
+  'sobeys',
+  'goodlife fitness',
+  'planet fitness',
+  'anytime fitness',
+  'f45',
+  'orangetheory',
+  'first choice haircutters',
+  'great clips',
+  'supercuts',
+  'jiffy lube',
+  'mr. lube',
+  'midas',
+  'speedy auto',
+  'kal tire',
+  'pet valu',
+  'petsmart',
+  'banfield',
+  'vca',
+  'lifelabs',
+  'dynacare',
+  'jack astor',
+  'boston pizza',
+  'pizza pizza',
+  "domino's",
+  'a&w',
+  'harvey',
+  "wendy's",
+  'burger king',
+  'kfc',
+  'popeyes',
+  'second cup',
+  'remax',
+  're/max',
+  'royal lepage',
+  'century 21',
+  'coldwell banker',
+  'h&r block',
+  'servicemaster',
+  'molly maid',
+  'merry maids',
+  'first service residential',
+  'dentalcorp',
 ];
 
 export interface SkipList {
@@ -55,14 +111,23 @@ const normName = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-export function buildSkipList(exclusions: readonly Pick<Exclusion, 'name' | 'domain' | 'mapsUrl'>[]): SkipList {
-  const list: SkipList = { domains: new Set(), names: new Set(), mapsRefs: new Set() };
+/** The `cid` of a Google Maps link, the listing's numeric id. */
+const mapsCid = (url: string) => /[?&]cid=(\d+)/.exec(url)?.[1];
+
+export function buildSkipList(
+  exclusions: readonly Pick<Exclusion, 'name' | 'domain' | 'mapsUrl'>[],
+): SkipList {
+  const list: SkipList = {
+    domains: new Set(),
+    names: new Set(),
+    mapsRefs: new Set(),
+  };
   for (const e of exclusions) {
-    const domain = normalizeDomain(e.domain ? (e.domain.includes('://') ? e.domain : `https://${e.domain}`) : undefined);
+    const domain = normalizeDomain(e.domain ?? undefined);
     if (domain) list.domains.add(domain);
     if (e.name?.trim()) list.names.add(normName(e.name));
     if (e.mapsUrl) {
-      const cid = /[?&]cid=(\d+)/.exec(e.mapsUrl)?.[1];
+      const cid = mapsCid(e.mapsUrl);
       if (cid) list.mapsRefs.add(`cid:${cid}`);
       const placeId = /place_id[:=]([\w-]+)/.exec(e.mapsUrl)?.[1];
       if (placeId) list.mapsRefs.add(placeId);
@@ -75,14 +140,16 @@ function onSkipList(place: Place, skip: SkipList): boolean {
   if (place.domain && skip.domains.has(place.domain)) return true;
   if (place.name && skip.names.has(normName(place.name))) return true;
   if (skip.mapsRefs.has(place.id)) return true;
-  const cid = place.mapsUri ? /[?&]cid=(\d+)/.exec(place.mapsUri)?.[1] : undefined;
+  const cid = place.mapsUri && mapsCid(place.mapsUri);
   return !!cid && skip.mapsRefs.has(`cid:${cid}`);
 }
+
+const CHAIN_BRAND_NAMES = CHAIN_BRANDS.map(normName);
 
 export function isChainBrand(name: string | null): boolean {
   if (!name) return false;
   const n = normName(name);
-  return CHAIN_BRANDS.some((b) => n === normName(b) || n.startsWith(`${normName(b)} `));
+  return CHAIN_BRAND_NAMES.some((b) => n === b || n.startsWith(`${b} `));
 }
 
 export interface SelectionContext {
@@ -106,7 +173,10 @@ export interface SelectionContext {
 const OUTDATED_SITE_YEARS = 3;
 
 /** Signals we can tell from Places data and the site analysis. Others need AI (null). */
-export function evaluateSignals(place: Place, ctx: SelectionContext): Record<string, SignalValue> {
+export function evaluateSignals(
+  place: Place,
+  ctx: SelectionContext,
+): Record<string, SignalValue> {
   const site = ctx.sites?.get(place.id);
   const siteOk = site?.status === 'ok';
   const year = (ctx.now ?? new Date()).getFullYear();
@@ -123,13 +193,22 @@ export function evaluateSignals(place: Place, ctx: SelectionContext): Record<str
         : site.status === 'unreachable' ||
           site.status === 'thin' ||
           site.mobileReady === false ||
-          (site.footerYear != null && site.footerYear < year - OUTDATED_SITE_YEARS),
+          (site.footerYear != null &&
+            site.footerYear < year - OUTDATED_SITE_YEARS),
     booking: siteOk ? site.bookingTools.length === 0 : null,
-    ads: siteOk ? !site.adPixels.some((p) => p === 'google_ads' || p === 'meta' || p === 'tiktok') : null,
+    ads: siteOk
+      ? !site.adPixels.some(
+          (p) => p === 'google_ads' || p === 'meta' || p === 'tiktok',
+        )
+      : null,
   };
 }
 
-function hasChannel(place: Place, channel: OutreachChannel, site: SiteAnalysis | undefined): boolean | null {
+function hasChannel(
+  place: Place,
+  channel: OutreachChannel,
+  site: SiteAnalysis | undefined,
+): boolean | null {
   switch (channel) {
     case 'phone':
       return !!place.phone;
@@ -138,7 +217,7 @@ function hasChannel(place: Place, channel: OutreachChannel, site: SiteAnalysis |
       return site ? site.emails.length > 0 : null;
     case 'dm':
       if (!place.website) return false;
-      return site ? Object.keys((site.socials as Record<string, unknown>) ?? {}).length > 0 : null;
+      return site ? Object.keys(storedSocials(site)).length > 0 : null;
   }
 }
 
@@ -147,15 +226,25 @@ function hasChannel(place: Place, channel: OutreachChannel, site: SiteAnalysis |
  * reject: a must-have signal we can't check yet is checked again after the
  * site analysis.
  */
-export function rejectReason(place: Place, ctx: SelectionContext): RejectReason | null {
+export function rejectReason(
+  place: Place,
+  ctx: SelectionContext,
+): RejectReason | null {
   if (place.dataTier !== 'enterprise') return 'no_data';
   if (place.lat == null || place.lng == null) return 'no_data';
-  if (!ctx.areas.some((a) => inCircle({ lat: place.lat!, lng: place.lng! }, a))) return 'outside_area';
-  if (place.businessStatus && place.businessStatus !== 'OPERATIONAL') return 'closed';
+  if (!ctx.areas.some((a) => inCircle({ lat: place.lat!, lng: place.lng! }, a)))
+    return 'outside_area';
+  if (place.businessStatus && place.businessStatus !== 'OPERATIONAL')
+    return 'closed';
   if (ctx.seenPlaceIds.has(place.id)) return 'already_seen';
   if (onSkipList(place, ctx.skip)) return 'skip_list';
   if (place.types.some((t) => ctx.avoidTypes.has(t))) return 'avoided_industry';
-  if (ctx.noChains && ((place.domain && ctx.chainDomains.has(place.domain)) || isChainBrand(place.name))) return 'chain';
+  if (
+    ctx.noChains &&
+    ((place.domain && ctx.chainDomains.has(place.domain)) ||
+      isChainBrand(place.name))
+  )
+    return 'chain';
 
   if (ctx.channels.length > 0) {
     const site = ctx.sites?.get(place.id);
@@ -163,25 +252,37 @@ export function rejectReason(place: Place, ctx: SelectionContext): RejectReason 
     if (results.every((r) => r === false)) return 'no_channel';
   }
 
-  if (ctx.popularityCutoffs && ctx.popularity.length > 0 && ctx.popularity.length < 3) {
-    const level = popularityLevel(place.userRatingCount ?? 0, ctx.popularityCutoffs);
+  if (
+    ctx.popularityCutoffs &&
+    ctx.popularity.length > 0 &&
+    ctx.popularity.length < 3
+  ) {
+    const level = popularityLevel(
+      place.userRatingCount ?? 0,
+      ctx.popularityCutoffs,
+    );
     if (!ctx.popularity.includes(level)) return 'popularity';
   }
 
   const values = evaluateSignals(place, ctx);
   for (const [signal, weight] of Object.entries(ctx.signals)) {
-    if (weight === 'must' && values[signal] === false) return `signal_${signal}`;
+    if (weight === 'must' && values[signal] === false)
+      return `signal_${signal}`;
   }
   return null;
 }
 
 /** Review-count cut-offs from the places found (the niche + area pool). */
-export function poolCutoffs(places: readonly Place[]): PopularityCutoffs | null {
-  const counts = places.filter((p) => p.dataTier === 'enterprise').map((p) => p.userRatingCount ?? 0);
+export function poolCutoffs(
+  places: readonly Place[],
+): PopularityCutoffs | null {
+  const counts = places
+    .filter((p) => p.dataTier === 'enterprise')
+    .map((p) => p.userRatingCount ?? 0);
   return counts.length >= 5 ? popularityCutoffs(counts) : null;
 }
 
-export const RANKING = {
+const RANKING = {
   /** rank drops by this much for every user the place was already shown to */
   timesShownPenalty: 0.05,
   /** bonus per "nice to have" signal the place shows */
@@ -199,7 +300,8 @@ export function codeScore(place: Place, ctx: SelectionContext): number {
   let score = 0.3 * rating + 0.3 * reviews + 0.4 * contact;
   const values = evaluateSignals(place, ctx);
   for (const [signal, weight] of Object.entries(ctx.signals)) {
-    if (weight === 'nice' && values[signal] === true) score += RANKING.niceSignalBonus;
+    if (weight === 'nice' && values[signal] === true)
+      score += RANKING.niceSignalBonus;
   }
   return score;
 }

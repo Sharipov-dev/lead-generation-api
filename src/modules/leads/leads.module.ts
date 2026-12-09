@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { LeadsController } from './controllers/leads.controller.js';
 import { LeadsQueries } from './repositories/leads.queries.js';
 import { LeadsRepository } from './repositories/leads.repository.js';
-import { LeadNormalizerService } from './services/lead-normalizer.service.js';
 import { CreateLeadUseCase } from './use-cases/create-lead.use-case.js';
 import { DeleteLeadUseCase } from './use-cases/delete-lead.use-case.js';
 import { GetLeadStatsUseCase } from './use-cases/get-lead-stats.use-case.js';
@@ -15,7 +14,6 @@ import { UpdateLeadUseCase } from './use-cases/update-lead.use-case.js';
   providers: [
     LeadsRepository,
     LeadsQueries,
-    LeadNormalizerService,
     CreateLeadUseCase,
     GetLeadUseCase,
     ListLeadsUseCase,

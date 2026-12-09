@@ -4,7 +4,9 @@
  * Google bill is the source of truth. Check https://ai.google.dev/pricing
  * when adding a model.
  */
-export const AI_PRICES_PER_MILLION: Readonly<Record<string, { input: number; output: number }>> = {
+const AI_PRICES_PER_MILLION: Readonly<
+  Record<string, { input: number; output: number }>
+> = {
   fake: { input: 0, output: 0 },
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
   'gemini-3.5-flash': { input: 1.5, output: 9 },
@@ -24,5 +26,8 @@ export function aiCostUsd(usage: AiUsage): number | null {
     .find((k) => usage.model === k || usage.model.startsWith(`${k}-`));
   if (!key) return null;
   const price = AI_PRICES_PER_MILLION[key]!;
-  return (usage.inputTokens * price.input + usage.outputTokens * price.output) / 1_000_000;
+  return (
+    (usage.inputTokens * price.input + usage.outputTokens * price.output) /
+    1_000_000
+  );
 }
